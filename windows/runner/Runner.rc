@@ -90,10 +90,10 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.nemokay" "\0"
-            VALUE "FileDescription", "daydoshi" "\0"
+            VALUE "FileDescription", "Daydoshi" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "daydoshi" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.nemokay. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 NeMoKay" "\0"
             VALUE "OriginalFilename", "daydoshi.exe" "\0"
             VALUE "ProductName", "daydoshi" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

@@ -1,8 +1,18 @@
 #include "flutter_window.h"
 
+#include <flutter_windows.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+
+constexpr int kMinimumWidth = 960;
+constexpr int kMinimumHeight = 640;
+constexpr int kBaseDpi = 96;
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -51,6 +61,14 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == WM_GETMINMAXINFO) {
+    const int dpi = static_cast<int>(FlutterDesktopGetDpiForHWND(hwnd));
+    auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
+    limits->ptMinTrackSize.x = ::MulDiv(kMinimumWidth, dpi, kBaseDpi);
+    limits->ptMinTrackSize.y = ::MulDiv(kMinimumHeight, dpi, kBaseDpi);
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
