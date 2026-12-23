@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/dictionary_entry.dart';
+import '../lesson/meaning_card.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
@@ -126,8 +127,8 @@ class _SearchPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final message = query.isEmpty
-        ? 'Попробуйте, например:'
-        : 'По запросу «$query» ничего не нашлось. Попробуйте, например:';
+        ? 'Попробуй, например:'
+        : 'По запросу «$query» ничего не нашлось. Попробуй, например:';
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -241,10 +242,13 @@ class _EntryPanel extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            SelectableText(
-              entry.pinyin,
-              style: AppText.body(context).copyWith(fontSize: 20),
-            ),
+            if (words.length != 1)
+              SelectableText(
+                entry.pinyin,
+                style: AppText.pinyin(context, size: 20),
+              )
+            else
+              WordSound(word: words.first, size: 20),
             if (hasTraditional) ...[
               const SizedBox(height: 4),
               SelectableText(
@@ -275,6 +279,10 @@ class _EntryPanel extends StatelessWidget {
                   ],
                 ),
               ),
+            if (words.isEmpty) ...[
+              const SizedBox(height: 12),
+              WordButtons(word: StudyScope.of(context).wordFromEntry(entry)),
+            ],
             for (final word in words) ...[
               const SizedBox(height: 12),
               Divider(color: palette.track),

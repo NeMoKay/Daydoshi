@@ -27,38 +27,60 @@ class Palette extends ThemeExtension<Palette> {
     required this.track,
     required this.wordCards,
     required this.onWordCard,
+    required this.card,
+    required this.cardButton,
+    required this.cardMark,
+    required this.outline,
+    required this.ink,
+    required this.page,
+    required this.rowLine,
+    required this.tones,
   });
 
   static const Palette mint = Palette(
     isDaydoshi: false,
-    background: Color(0xFFF0F1F5),
+    background: Color(0xFFEDEDF1),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFE6E8EF),
-    text: Color(0xFF1B1B1F),
-    textMuted: Color(0xFF666875),
-    header: Color(0xFFCCF1DA),
-    headerEnd: Color(0xFF9FE3DC),
-    onHeader: Color(0xFF14241B),
-    accent: Color(0xFF67C56B),
-    onAccent: Color(0xFF0D2410),
-    highlight: Color(0xFFF7DC54),
-    onHighlight: Color(0xFF26210A),
-    strong: Color(0xFF17171A),
+    surfaceMuted: Color(0xFFE9EBF1),
+    text: Color(0xFF0C0C0E),
+    textMuted: Color(0xFF6B6D76),
+    header: Color(0xFFB4EECE),
+    headerEnd: Color(0xFFB4EECE),
+    onHeader: Color(0xFF0C0C0E),
+    accent: Color(0xFF2FBE52),
+    onAccent: Color(0xFFFFFFFF),
+    highlight: Color(0xFFFBD526),
+    onHighlight: Color(0xFF0C0C0E),
+    strong: Color(0xFF000000),
     onStrong: Color(0xFFFFFFFF),
-    training: Color(0xFFC9CADA),
-    wrong: Color(0xFF7D68DB),
-    onWrong: Color(0xFFFFFFFF),
-    right: Color(0xFF67C56B),
-    onRight: Color(0xFF0D2410),
-    track: Color(0xFFDDE0E8),
+    training: Color(0xFFC0C6D7),
+    wrong: Color(0xFFE9DBFE),
+    onWrong: Color(0xFF0C0C0E),
+    right: Color(0xFFB7FECB),
+    onRight: Color(0xFF0C0C0E),
+    track: Color(0xFFDEE1E8),
     wordCards: [
-      Color(0xFFFFC2CF),
-      Color(0xFFB9D8FF),
-      Color(0xFFFFE593),
-      Color(0xFFD0C4F7),
       Color(0xFFFFFFFF),
+      Color(0xFFFF9BC4),
+      Color(0xFF7BE9A5),
+      Color(0xFFD6B4F9),
+      Color(0xFFA5F3EC),
     ],
-    onWordCard: Color(0xFF1B1B1F),
+    onWordCard: Color(0xFF0C0C0E),
+    card: Color(0xFFD4D7E2),
+    cardButton: Color(0xFFEAECF2),
+    cardMark: Color(0xFFE6E8EF),
+    outline: Color(0xFFEDEFF4),
+    ink: Color(0xFF0070FF),
+    page: Color(0xFFF3F4F4),
+    rowLine: Color(0xFFA7B3C7),
+    tones: [
+      Color(0xFFC62F3B),
+      Color(0xFFA85400),
+      Color(0xFF19713F),
+      Color(0xFF2F50C8),
+      Color(0xFF5A6070),
+    ],
   );
 
   static const Palette daydoshi = Palette(
@@ -91,6 +113,20 @@ class Palette extends ThemeExtension<Palette> {
       Color(0xFFFFF4E8),
     ],
     onWordCard: Color(0xFF24180A),
+    card: Color(0xFF2B1D1F),
+    cardButton: Color(0xFF3B2A2C),
+    cardMark: Color(0xFF4A3638),
+    outline: Color(0xFF4A3638),
+    ink: Color(0xFFF2B63C),
+    page: Color(0xFF181415),
+    rowLine: Color(0xFFD7232C),
+    tones: [
+      Color(0xFFFF8178),
+      Color(0xFFFFB84D),
+      Color(0xFF7FD893),
+      Color(0xFF8DB8FF),
+      Color(0xFFBDB0AA),
+    ],
   );
 
   static Palette of(BuildContext context) {
@@ -129,6 +165,21 @@ class Palette extends ThemeExtension<Palette> {
   final Color track;
   final List<Color> wordCards;
   final Color onWordCard;
+  final Color card;
+  final Color cardButton;
+  final Color cardMark;
+  final Color outline;
+  final Color ink;
+  final Color page;
+  final Color rowLine;
+  final List<Color> tones;
+
+  Color toneColor(int? tone) {
+    if (tone == null) {
+      return text;
+    }
+    return tones[tone - 1];
+  }
 
   Color textOn(Color background) {
     if (background.computeLuminance() > 0.35) {

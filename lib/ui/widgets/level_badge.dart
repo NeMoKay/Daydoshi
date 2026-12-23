@@ -20,7 +20,7 @@ class LevelBadge extends StatelessWidget {
         'HSK $level',
         style: TextStyle(
           fontSize: 12.5,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           color: palette.textMuted,
         ),
       ),

@@ -4,14 +4,18 @@ import '../../app/study_controller.dart';
 import '../../domain/learning_plan.dart';
 import '../../domain/study_settings.dart';
 import '../../domain/word.dart';
-import '../plural.dart';
 import '../study_scope.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../widgets/goal_arc.dart';
+import '../widgets/lesson_setup.dart';
+import '../widgets/level_folders.dart';
 import '../widgets/paper_boat.dart';
 import '../widgets/pressable.dart';
 import '../widgets/progress_ring.dart';
 import '../widgets/section_title.dart';
+import '../widgets/week_marks.dart';
 import '../widgets/word_list_card.dart';
 import 'training_screen.dart';
 
@@ -27,60 +31,67 @@ class LearnScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = StudyScope.of(context);
-    final level = controller.settings.targetLevel;
-    final favourites = controller.favouriteLists;
-    final topics = controller
-        .topicLists(level)
-        .where((list) {
-          return controller.masteredIn(list) < list.words.length;
-        })
-        .take(4)
-        .toList();
-    return PageBody(
-      children: [
-        const _LessonHeader(),
-        SectionTitle(
-          'Избранное',
-          trailing: favourites.isEmpty
-              ? null
-              : _TextLink(label: 'Все списки', onPressed: onOpenLibrary),
-        ),
-        if (favourites.isEmpty)
-          _AddFavouriteCard(onPressed: onOpenLibrary)
-        else
-          WordListGrid(lists: favourites, showLevel: true),
-        const SectionTitle('Прогресс'),
-        _ProgressRow(onPressed: onOpenProgress),
-        if (topics.isNotEmpty) ...[
-          SectionTitle(
-            'Темы HSK $level',
-            trailing: _TextLink(label: 'Все списки', onPressed: onOpenLibrary),
-          ),
-          WordListGrid(lists: topics),
-        ],
-      ],
-    );
-  }
-}
-
-class _TextLink extends StatelessWidget {
-  const _TextLink({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    return Pressable(
-      onPressed: onPressed,
+    final controller = StudyScope.of(context);
+    return ColoredBox(
       color: palette.background,
-      radius: 14,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Text(
-        label,
-        style: AppText.muted(context).copyWith(fontWeight: FontWeight.w600),
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            const _LessonHeader(),
+            Transform.translate(
+              offset: const Offset(0, -32),
+              child: Container(
+                width: double.infinity,
+                alignment: Alignment.topCenter,
+                decoration: BoxDecoration(
+                  color: palette.background,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(36),
+                  ),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: PageBody.maximumWidth,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SectionTitle(
+                          'Избранное',
+                          trailing: SectionLink(
+                            label: 'показать все',
+                            onPressed: onOpenLibrary,
+                          ),
+                        ),
+                        WordListGrid(
+                          first: AddListCard(
+                            label: 'Выбрать, что учить первым',
+                            onPressed: onOpenLibrary,
+                          ),
+                          lists: controller.favouriteLists,
+                          showsLevel: true,
+                        ),
+                        SectionTitle(
+                          'Прогресс',
+                          trailing: SectionLink(
+                            label: 'подробнее',
+                            onPressed: onOpenProgress,
+                          ),
+                        ),
+                        _ProgressRow(onPressed: onOpenProgress),
+                        const SectionTitle('Коллекции'),
+                        const LevelFolders(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -90,7 +101,7 @@ class _LessonHeader extends StatelessWidget {
   const _LessonHeader();
 
   String _title(StudyController controller, LearningPlan plan) {
-    if (controller.isTargetLevelComplete && plan.repeats.isEmpty) {
+    if (plan.isEmpty && controller.isTargetLevelComplete) {
       if (controller.settings.targetLevel < StudySettings.highestLevel) {
         return 'Перейдём на следующий уровень?';
       }
@@ -106,16 +117,16 @@ class _LessonHeader extends StatelessWidget {
   }
 
   String _description(StudyController controller, LearningPlan plan) {
-    if (plan.isEmpty) {
-      if (controller.isTargetLevelComplete) {
-        return 'Уровень HSK ${controller.settings.targetLevel} '
-            'пройден полностью.';
-      }
-      return 'Новых слов за сегодня: ${controller.learnedToday}. '
-          'Повторять пока нечего.';
+    if (!plan.isEmpty) {
+      return 'Слов для повторения: ${plan.repeatWords.length}. '
+          'Новых слов: ${plan.newWords.length}.';
     }
-    return 'Слов для повторения: ${plan.repeats.length}. '
-        'Новых слов: ${plan.newWords.length}.';
+    if (controller.isTargetLevelComplete) {
+      return 'Уровень HSK ${controller.settings.targetLevel} '
+          'пройден полностью.';
+    }
+    return 'Новых слов за сегодня: ${controller.learnedToday}. '
+        'Повторять пока нечего.';
   }
 
   @override
@@ -124,90 +135,154 @@ class _LessonHeader extends StatelessWidget {
     final controller = StudyScope.of(context);
     final today = controller.todayPlan();
     final next = today.isEmpty ? controller.extraPlan() : today;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(28, 22, 28, 62),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [palette.header, palette.headerEnd],
+        ),
+      ),
+      child: Column(
+        children: [
+          const _HeaderBar(),
+          const SizedBox(height: 6),
+          Text(
+            _title(controller, today),
+            textAlign: TextAlign.center,
+            style: AppText.display(
+              context,
+              size: 31,
+            ).copyWith(color: palette.onHeader),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _description(controller, today),
+            textAlign: TextAlign.center,
+            style: AppText.body(context).copyWith(color: palette.onHeader),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: SizedBox(
+              height: 230,
+              child: _CardFan(words: next.words.take(5).toList()),
+            ),
+          ),
+          const SizedBox(height: 14),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: _StartButton(today: today, next: next),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderBar extends StatelessWidget {
+  const _HeaderBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Row(
+      children: [
+        Text(
+          'daydoshi',
+          style: TextStyle(
+            fontFamily: AppFonts.display,
+            fontSize: 21,
+            fontWeight: FontWeight.w600,
+            color: palette.onHeader,
+          ),
+        ),
+        const Spacer(),
+        RoundIconButton(
+          icon: AppIcons.lightbulb,
+          tooltip: 'Клавиши в уроке',
+          color: palette.surface,
+          foreground: palette.text,
+          onPressed: () {
+            showLessonHelp(context);
+          },
+        ),
+        const SizedBox(width: 10),
+        RoundIconButton(
+          icon: AppIcons.slidersHorizontal,
+          tooltip: 'Что входит в урок',
+          color: palette.surface,
+          foreground: palette.text,
+          onPressed: () {
+            showLessonSetup(context);
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _StartButton extends StatelessWidget {
+  const _StartButton({required this.today, required this.next});
+
+  final LearningPlan today;
+  final LearningPlan next;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = StudyScope.of(context);
     final settings = controller.settings;
     final canRaiseLevel =
         controller.isTargetLevelComplete &&
         today.isEmpty &&
         settings.targetLevel < StudySettings.highestLevel;
-    return Container(
-      height: 316,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: palette.isDaydoshi
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [palette.header, palette.headerEnd],
-              )
-            : null,
-        color: palette.header,
-        borderRadius: BorderRadius.circular(40),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 11,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(36, 32, 0, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _title(controller, today),
-                    style: AppText.display(
-                      context,
-                      size: 30,
-                    ).copyWith(color: palette.onHeader),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    _description(controller, today),
-                    style: AppText.body(context)
-                        .copyWith(fontSize: 16, color: palette.onHeader),
-                  ),
-                  const SizedBox(height: 26),
-                  if (canRaiseLevel)
-                    PillButton(
-                      label: 'Перейти к HSK ${settings.targetLevel + 1}',
-                      icon: Icons.arrow_forward_rounded,
-                      color: palette.highlight,
-                      foreground: palette.onHighlight,
-                      onPressed: () {
-                        controller.changeSettings((current) {
-                          return current.copyWith(
-                            targetLevel: settings.targetLevel + 1,
-                          );
-                        });
-                      },
-                    )
-                  else if (!next.isEmpty)
-                    PillButton(
-                      label: today.isEmpty ? 'Учить ещё' : 'Учить значение',
-                      icon: Icons.bolt_rounded,
-                      color: palette.isDaydoshi
-                          ? palette.highlight
-                          : palette.accent,
-                      foreground: palette.isDaydoshi
-                          ? palette.onHighlight
-                          : palette.onAccent,
-                      onPressed: () {
-                        openTraining(
-                          context,
-                          title: 'Вспомни значение',
-                          plan: next,
-                        );
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 10,
-            child: _CardFan(words: next.allWords.take(5).toList()),
-          ),
-        ],
+    if (canRaiseLevel) {
+      return _WideButton(
+        label: 'Перейти к HSK ${settings.targetLevel + 1}',
+        onPressed: () {
+          controller.changeSettings((current) {
+            return current.copyWith(targetLevel: settings.targetLevel + 1);
+          });
+        },
+      );
+    }
+    if (next.isEmpty) {
+      return const SizedBox(height: 62);
+    }
+    return _WideButton(
+      label: today.isEmpty ? 'Учить ещё' : 'Начать урок',
+      onPressed: () {
+        openTraining(context, title: 'Урок', plan: next);
+      },
+    );
+  }
+}
+
+class _WideButton extends StatelessWidget {
+  const _WideButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final color = palette.isDaydoshi ? palette.highlight : palette.accent;
+    final foreground = palette.isDaydoshi
+        ? palette.onHighlight
+        : palette.onAccent;
+    return Pressable(
+      color: color,
+      radius: 24,
+      padding: const EdgeInsets.symmetric(vertical: 19),
+      onPressed: onPressed,
+      child: Center(
+        child: Text(
+          label,
+          style: AppText.title(context).copyWith(color: foreground),
+        ),
       ),
     );
   }
@@ -217,13 +292,13 @@ class _CardFan extends StatelessWidget {
   const _CardFan({required this.words});
 
   static const List<Offset> _positions = [
-    Offset(-0.62, -0.42),
-    Offset(0.06, -0.66),
-    Offset(0.72, -0.34),
-    Offset(-0.42, 0.40),
-    Offset(0.80, 0.52),
+    Offset(-0.98, -0.30),
+    Offset(-0.52, -0.86),
+    Offset(0.50, -0.94),
+    Offset(0.98, -0.12),
+    Offset(-0.70, 0.90),
   ];
-  static const List<double> _angles = [-0.14, 0.05, 0.13, 0.08, -0.09];
+  static const List<double> _angles = [-0.16, 0.07, -0.05, 0.13, 0.09];
 
   final List<Word> words;
 
@@ -246,8 +321,8 @@ class _CardFan extends StatelessWidget {
               ),
             ),
           const Align(
-            alignment: Alignment(0.16, 0.86),
-            child: PaperBoat(width: 132),
+            alignment: Alignment(0.08, 0.92),
+            child: PaperBoat(width: 176),
           ),
         ],
       ),
@@ -265,65 +340,24 @@ class _FanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = Palette.of(context).textOn(color);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             word.hanzi,
-            style: AppText.hanzi(context, size: 34).copyWith(color: foreground),
+            style: AppText.hanzi(context, size: 38).copyWith(color: foreground),
           ),
-          Text(word.pinyin, style: TextStyle(fontSize: 13, color: foreground)),
-        ],
-      ),
-    );
-  }
-}
-
-class _AddFavouriteCard extends StatelessWidget {
-  const _AddFavouriteCard({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(26, 22, 22, 22),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.star_rounded, size: 34, color: palette.highlight),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Добавьте список слов для изучения',
-                  style: AppText.title(context),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Слова из избранных списков попадают в урок первыми.',
-                  style: AppText.muted(context),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 18),
-          PillButton(
-            label: 'Выбрать',
-            color: palette.strong,
-            foreground: palette.onStrong,
-            onPressed: onPressed,
+          Text(
+            word.pinyin,
+            style: AppText.pinyin(
+              context,
+              size: 14,
+            ).copyWith(color: foreground),
           ),
         ],
       ),
@@ -338,47 +372,87 @@ class _ProgressRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
     final controller = StudyScope.of(context);
     final goal = controller.settings.dailyGoal;
     final learned = controller.learnedToday;
-    final repeats = controller.todayPlan().repeats.length;
+    final repeats = controller.todayPlan().repeatWords.length;
     final level = controller.levelProgress(controller.settings.targetLevel);
-    return Row(
-      children: [
-        Expanded(
-          child: _ProgressCard(
-            title: 'Цель на день',
-            value: '$learned из $goal',
-            ring: learned / goal,
-            icon: Icons.bolt_rounded,
-            color: palette.accent,
-            onPressed: onPressed,
+    return SizedBox(
+      height: 216,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 13,
+            child: _ProgressCard(
+              title: 'цель на день',
+              onPressed: onPressed,
+              child: Column(
+                children: [
+                  GoalArc(
+                    share: learned / goal,
+                    width: 142,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$learned',
+                          style: AppText.display(context, size: 30),
+                        ),
+                        Text('из $goal', style: AppText.muted(context)),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  const WeekMarks(size: 24),
+                ],
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: _ProgressCard(
-            title: 'Нужно повторить',
-            value: wordsCount(repeats),
-            ring: null,
-            icon: Icons.replay_rounded,
-            color: palette.wrong,
-            onPressed: onPressed,
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 10,
+            child: _ProgressCard(
+              title: 'нужно повторить',
+              onPressed: onPressed,
+              child: Center(
+                child: FittedBox(
+                  child: Text(
+                    '$repeats',
+                    style: AppText.display(context, size: 84),
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: _ProgressCard(
-            title: 'Цель HSK ${level.level}',
-            value: '${level.mastered} из ${level.total}',
-            ring: level.share,
-            icon: Icons.flag_rounded,
-            color: palette.highlight,
-            onPressed: onPressed,
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 10,
+            child: _ProgressCard(
+              title: 'цель HSK ${level.level}',
+              onPressed: onPressed,
+              child: Center(
+                child: ProgressRing(
+                  value: level.share,
+                  size: 128,
+                  thickness: 13,
+                  showsBead: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${level.mastered}',
+                        style: AppText.display(context, size: 26),
+                      ),
+                      Text('из ${level.total}', style: AppText.muted(context)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -386,60 +460,27 @@ class _ProgressRow extends StatelessWidget {
 class _ProgressCard extends StatelessWidget {
   const _ProgressCard({
     required this.title,
-    required this.value,
-    required this.ring,
-    required this.icon,
-    required this.color,
     required this.onPressed,
+    required this.child,
   });
 
   final String title;
-  final String value;
-  final double? ring;
-  final IconData icon;
-  final Color color;
   final VoidCallback onPressed;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    final share = ring;
     return Pressable(
       onPressed: onPressed,
-      color: palette.surface,
+      color: Palette.of(context).surface,
       radius: 28,
-      padding: const EdgeInsets.all(20),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (share == null)
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.18),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 26),
-            )
-          else
-            ProgressRing(
-              value: share,
-              size: 58,
-              thickness: 7,
-              color: color,
-              child: Icon(icon, color: palette.text, size: 22),
-            ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppText.muted(context)),
-                const SizedBox(height: 2),
-                Text(value, style: AppText.title(context)),
-              ],
-            ),
-          ),
+          Text(title, style: AppText.body(context)),
+          const SizedBox(height: 8),
+          Expanded(child: child),
         ],
       ),
     );

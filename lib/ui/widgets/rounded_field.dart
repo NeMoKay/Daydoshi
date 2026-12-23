@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 
@@ -54,7 +55,7 @@ class _RoundedFieldState extends State<RoundedField> {
             contentPadding: const EdgeInsets.symmetric(vertical: 18),
             prefixIcon: Padding(
               padding: const EdgeInsets.only(left: 18, right: 10),
-              child: Icon(Icons.search_rounded, color: palette.textMuted),
+              child: Icon(AppIcons.magnifyingGlass, color: palette.textMuted),
             ),
             suffixIcon: widget.controller.text.isEmpty
                 ? null
@@ -63,7 +64,7 @@ class _RoundedFieldState extends State<RoundedField> {
                     child: IconButton(
                       onPressed: _clear,
                       tooltip: 'Очистить',
-                      icon: Icon(Icons.close_rounded, color: palette.textMuted),
+                      icon: Icon(AppIcons.x, color: palette.textMuted),
                     ),
                   ),
             enabledBorder: border,

@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/study_controller.dart';
-import '../../domain/calendar_day.dart';
+import '../../domain/study_event.dart';
 import '../../domain/study_settings.dart';
 import '../plural.dart';
 import '../study_scope.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 import '../widgets/bounty_poster.dart';
@@ -12,12 +13,13 @@ import '../widgets/pressable.dart';
 import '../widgets/progress_ring.dart';
 import '../widgets/section_title.dart';
 import '../widgets/voyage_map.dart';
+import '../widgets/week_marks.dart';
 import 'training_screen.dart';
 import 'word_list_screen.dart';
 
 enum ProgressTab {
-  statistics('Статистика'),
-  goals('Цели'),
+  statistics('статистика'),
+  goals('цели'),
   levels('HSK 3.0');
 
   const ProgressTab(this.title);
@@ -52,27 +54,50 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Widget build(BuildContext context) {
     return PageBody(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (final tab in ProgressTab.values)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: ChoicePill(
-                  label: tab.title,
-                  selected: tab == _tab,
-                  onPressed: () {
-                    setState(() {
-                      _tab = tab;
-                    });
-                  },
-                ),
-              ),
-          ],
+        Center(
+          child: _Segments(
+            selected: _tab,
+            onSelected: (tab) {
+              setState(() {
+                _tab = tab;
+              });
+            },
+          ),
         ),
         const SizedBox(height: 28),
         _content(),
       ],
+    );
+  }
+}
+
+class _Segments extends StatelessWidget {
+  const _Segments({required this.selected, required this.onSelected});
+
+  final ProgressTab selected;
+  final ValueChanged<ProgressTab> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: Palette.of(context).surface,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final tab in ProgressTab.values)
+            ChoicePill(
+              label: tab.title,
+              selected: tab == selected,
+              onPressed: () {
+                onSelected(tab);
+              },
+            ),
+        ],
+      ),
     );
   }
 }
@@ -110,8 +135,20 @@ class _StatisticsTab extends StatelessWidget {
       child: Column(
         children: [
           _StatisticRow(
-            title: 'Выучено в Daydoshi',
-            value: wordsCount(controller.learnedHere),
+            title: 'Выучено значений',
+            value: wordsCount(controller.learnedHere()),
+          ),
+          _StatisticRow(
+            title: 'Знаю тоны',
+            value: wordsCount(controller.learnedHere(StudyMode.tones)),
+          ),
+          _StatisticRow(
+            title: 'Умею писать',
+            value: wordsCount(controller.learnedHere(StudyMode.writing)),
+          ),
+          _StatisticRow(
+            title: 'Умею произносить',
+            value: wordsCount(controller.learnedHere(StudyMode.pronunciation)),
           ),
           _StatisticRow(
             title: 'Всего знаю из HSK 1–4',
@@ -135,7 +172,7 @@ class _StatisticsTab extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BountyPoster(learnedWords: controller.learnedHere),
+        BountyPoster(learnedWords: controller.learnedHere()),
         const SizedBox(width: 24),
         Expanded(child: rows),
       ],
@@ -191,8 +228,9 @@ class _GoalsTab extends StatelessWidget {
             children: [
               ProgressRing(
                 value: learned / goal,
-                size: 210,
-                thickness: 20,
+                size: 220,
+                thickness: 24,
+                showsBead: true,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -225,7 +263,7 @@ class _GoalsTab extends StatelessWidget {
                       },
                     ),
                     const SizedBox(height: 26),
-                    const _WeekRow(),
+                    const SizedBox(width: 340, child: WeekMarks()),
                   ],
                 ),
               ),
@@ -346,7 +384,7 @@ class GoalStepper extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         RoundIconButton(
-          icon: Icons.remove_rounded,
+          icon: AppIcons.minus,
           tooltip: 'Меньше слов в день',
           color: palette.surfaceMuted,
           foreground: palette.text,
@@ -365,7 +403,7 @@ class GoalStepper extends StatelessWidget {
           ),
         ),
         RoundIconButton(
-          icon: Icons.add_rounded,
+          icon: AppIcons.plus,
           tooltip: 'Больше слов в день',
           color: palette.surfaceMuted,
           foreground: palette.text,
@@ -376,72 +414,6 @@ class GoalStepper extends StatelessWidget {
                 },
         ),
       ],
-    );
-  }
-}
-
-class _WeekRow extends StatelessWidget {
-  const _WeekRow();
-
-  static const List<String> _names = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = StudyScope.of(context);
-    final today = controller.today;
-    final monday = today.plusDays(1 - today.weekday);
-    return Row(
-      children: [
-        for (var index = 0; index < _names.length; index += 1)
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: _WeekDay(
-              name: _names[index],
-              day: monday.plusDays(index),
-              today: today,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _WeekDay extends StatelessWidget {
-  const _WeekDay({required this.name, required this.day, required this.today});
-
-  final String name;
-  final CalendarDay day;
-  final CalendarDay today;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    final activity = StudyScope.of(context).activityOn(day);
-    final active = activity.answers > 0;
-    final isToday = day == today;
-    return Semantics(
-      label: active ? '$name, были занятия' : '$name, занятий нет',
-      excludeSemantics: true,
-      child: Column(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: active ? palette.accent : palette.surfaceMuted,
-              border: isToday
-                  ? Border.all(color: palette.text, width: 2)
-                  : null,
-            ),
-            child: active
-                ? Icon(Icons.check_rounded, size: 20, color: palette.onAccent)
-                : null,
-          ),
-          const SizedBox(height: 6),
-          Text(name, style: AppText.muted(context)),
-        ],
-      ),
     );
   }
 }
@@ -500,8 +472,9 @@ class _LevelsTabState extends State<_LevelsTab> {
             children: [
               ProgressRing(
                 value: progress.share,
-                size: 210,
-                thickness: 20,
+                size: 220,
+                thickness: 24,
+                showsBead: true,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -533,7 +506,7 @@ class _LevelsTabState extends State<_LevelsTab> {
                         if (!plan.isEmpty)
                           PillButton(
                             label: 'Учить слова HSK $level',
-                            icon: Icons.bolt_rounded,
+                            icon: AppIcons.lightning,
                             color: palette.accent,
                             foreground: palette.onAccent,
                             onPressed: () {

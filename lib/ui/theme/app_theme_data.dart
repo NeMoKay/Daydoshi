@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
+import 'reading_style.dart';
 
 class AppFonts {
-  static const String text = 'Onest';
+  static const String text = 'DaydoshiSans';
   static const String display = 'Unbounded';
   static const String chinese = 'DaydoshiKai';
   static const List<String> fallback = [
@@ -13,7 +14,7 @@ class AppFonts {
   ];
 }
 
-ThemeData buildTheme(Palette palette) {
+ThemeData buildTheme(Palette palette, ReadingStyle reading) {
   final brightness = palette.isDaydoshi ? Brightness.dark : Brightness.light;
   final base = ThemeData(
     brightness: brightness,
@@ -30,10 +31,31 @@ ThemeData buildTheme(Palette palette) {
     ),
   );
   return base.copyWith(
-    extensions: [palette],
+    extensions: [palette, reading],
     textTheme: base.textTheme.apply(
       bodyColor: palette.text,
       displayColor: palette.text,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      width: 460,
+      backgroundColor: palette.strong,
+      contentTextStyle: TextStyle(
+        fontFamily: AppFonts.text,
+        fontSize: 15,
+        color: palette.onStrong,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: palette.surface,
+      surfaceTintColor: palette.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      textStyle: TextStyle(
+        fontFamily: AppFonts.text,
+        fontSize: 15,
+        color: palette.text,
+      ),
     ),
     tooltipTheme: TooltipThemeData(
       waitDuration: const Duration(milliseconds: 400),
@@ -52,29 +74,29 @@ ThemeData buildTheme(Palette palette) {
 
 class AppText {
   static TextStyle display(BuildContext context, {double size = 28}) {
+    final palette = Palette.of(context);
     return TextStyle(
-      fontFamily: AppFonts.display,
+      fontFamily: palette.isDaydoshi ? AppFonts.display : AppFonts.text,
       fontFamilyFallback: AppFonts.fallback,
-      fontWeight: FontWeight.w500,
-      fontSize: size,
-      height: 1.2,
-      color: Palette.of(context).text,
+      fontWeight: palette.isDaydoshi ? FontWeight.w500 : FontWeight.w400,
+      fontSize: palette.isDaydoshi ? size * 0.88 : size,
+      height: 1.22,
+      color: palette.text,
     );
   }
 
   static TextStyle title(BuildContext context) {
     return TextStyle(
-      fontWeight: FontWeight.w600,
-      fontSize: 17,
-      height: 1.3,
+      fontSize: 18,
+      height: 1.28,
       color: Palette.of(context).text,
     );
   }
 
   static TextStyle body(BuildContext context) {
     return TextStyle(
-      fontSize: 15,
-      height: 1.45,
+      fontSize: 16,
+      height: 1.4,
       color: Palette.of(context).text,
     );
   }
@@ -87,10 +109,19 @@ class AppText {
     );
   }
 
-  static TextStyle hanzi(BuildContext context, {double size = 32}) {
+  static TextStyle pinyin(BuildContext context, {double size = 16}) {
     return TextStyle(
-      fontFamily: AppFonts.chinese,
-      fontFamilyFallback: AppFonts.fallback,
+      fontSize: size * ReadingStyle.of(context).pinyinScale,
+      height: 1.3,
+      color: Palette.of(context).text,
+    );
+  }
+
+  static TextStyle hanzi(BuildContext context, {double size = 32}) {
+    final reading = ReadingStyle.of(context);
+    return TextStyle(
+      fontFamily: reading.hanziFamily,
+      fontFamilyFallback: reading.hanziFallback,
       fontSize: size,
       height: 1.2,
       color: Palette.of(context).text,

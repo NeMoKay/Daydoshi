@@ -5,16 +5,17 @@ import 'screens/library_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/settings_screen.dart';
+import 'theme/app_icons.dart';
 import 'theme/app_theme_data.dart';
 import 'theme/palette.dart';
 import 'widgets/pressable.dart';
 
 enum HomeTab {
-  learn('Обучение', Icons.bolt_rounded),
-  search('Поиск', Icons.search_rounded),
-  progress('Прогресс', Icons.auto_awesome_rounded),
-  library('Библиотека', Icons.style_rounded),
-  settings('Настройки', Icons.settings_rounded);
+  learn('обучение', AppIcons.lightning),
+  search('поиск', AppIcons.magnifyingGlass),
+  progress('прогресс', AppIcons.starFour),
+  library('библиотека', AppIcons.cardsThree),
+  settings('настройки', AppIcons.gearSix);
 
   const HomeTab(this.title, this.icon);
 
@@ -70,7 +71,7 @@ class _HomeShellState extends State<HomeShell> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            width: 112,
+            width: 108,
             color: palette.surface,
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Column(
@@ -115,16 +116,16 @@ class _RailButton extends StatelessWidget {
       color: palette.surface,
       radius: 22,
       selected: selected,
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: SizedBox(
-        width: 96,
+        width: 94,
         child: Column(
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
-              width: 50,
-              height: 50,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: selected
@@ -133,18 +134,15 @@ class _RailButton extends StatelessWidget {
               ),
               child: Icon(
                 tab.icon,
-                size: 26,
-                color: selected ? palette.onHighlight : palette.textMuted,
+                size: 27,
+                color: selected ? palette.onHighlight : palette.text,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               tab.title,
-              style: AppText.muted(context).copyWith(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                color: selected ? palette.text : palette.textMuted,
-              ),
+              style: AppText.muted(context)
+                  .copyWith(fontSize: 13, color: palette.text),
             ),
           ],
         ),

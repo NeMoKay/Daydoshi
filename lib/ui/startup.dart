@@ -1,16 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app/study_controller.dart';
+import '../app/opened_app.dart';
+import '../domain/study_settings.dart';
 import 'daydoshi_app.dart';
 import 'theme/app_theme_data.dart';
 import 'theme/palette.dart';
+import 'theme/reading_style.dart';
 import 'widgets/paper_boat.dart';
 import 'widgets/pressable.dart';
 
 class Startup extends StatefulWidget {
   const Startup({super.key, required this.open});
 
-  final Future<StudyController> Function() open;
+  final Future<OpenedApp> Function() open;
 
   @override
   State<Startup> createState() {
@@ -19,27 +21,30 @@ class Startup extends StatefulWidget {
 }
 
 class _StartupState extends State<Startup> {
-  late Future<StudyController> _controller = widget.open();
+  late Future<OpenedApp> _opening = widget.open();
 
   void _retry() {
     setState(() {
-      _controller = widget.open();
+      _opening = widget.open();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<StudyController>(
-      future: _controller,
+    return FutureBuilder<OpenedApp>(
+      future: _opening,
       builder: (context, snapshot) {
-        final controller = snapshot.data;
-        if (controller != null) {
-          return DaydoshiApp(controller: controller);
+        final app = snapshot.data;
+        if (app != null) {
+          return DaydoshiApp(app: app);
         }
         final failed = snapshot.connectionState == ConnectionState.done;
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(Palette.mint),
+          theme: buildTheme(
+            Palette.mint,
+            ReadingStyle.from(const StudySettings()),
+          ),
           home: Scaffold(
             body: Center(
               child: failed
@@ -89,8 +94,8 @@ class _StartupError extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Проверьте, что на диске есть 100 МБ свободного места, '
-            'и попробуйте ещё раз.',
+            'Проверь, что на диске есть 100 МБ свободного места, '
+            'и попробуй ещё раз.',
             textAlign: TextAlign.center,
             style: AppText.body(context),
           ),

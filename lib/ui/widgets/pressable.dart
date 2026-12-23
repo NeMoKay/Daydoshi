@@ -80,6 +80,7 @@ class PillButton extends StatelessWidget {
     required this.foreground,
     this.icon,
     this.autofocus = false,
+    this.compact = false,
   });
 
   final String label;
@@ -88,6 +89,7 @@ class PillButton extends StatelessWidget {
   final Color foreground;
   final IconData? icon;
   final bool autofocus;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -96,20 +98,22 @@ class PillButton extends StatelessWidget {
       color: color,
       radius: 28,
       autofocus: autofocus,
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 20, vertical: 11)
+          : const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 20, color: foreground),
+            Icon(icon, size: compact ? 16 : 20, color: foreground),
             const SizedBox(width: 10),
           ],
           Text(
             label,
             style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: foreground,
             ),
           ),
@@ -173,7 +177,7 @@ class ChoicePill extends StatelessWidget {
     final palette = Palette.of(context);
     return Pressable(
       onPressed: onPressed,
-      color: selected ? palette.highlight : palette.surfaceMuted,
+      color: selected ? palette.strong : palette.surface,
       radius: 20,
       selected: selected,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
@@ -181,8 +185,8 @@ class ChoicePill extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: selected ? palette.onHighlight : palette.text,
+          fontWeight: FontWeight.w500,
+          color: selected ? palette.onStrong : palette.text,
         ),
       ),
     );

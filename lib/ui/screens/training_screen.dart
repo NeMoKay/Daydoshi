@@ -1,21 +1,32 @@
-import 'dart:math';
+import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/services.dart';
 import '../../app/study_controller.dart';
 import '../../domain/learning_plan.dart';
-import '../../domain/progress_book.dart';
+import '../../domain/study_event.dart';
 import '../../domain/study_session.dart';
+import '../../domain/study_task.dart';
+import '../../domain/tone_exercise.dart';
 import '../../domain/word.dart';
+import '../../domain/word_example.dart';
+import '../../domain/writing_exercise.dart';
+import '../lesson/lesson_frame.dart';
+import '../lesson/meaning_card.dart';
+import '../lesson/speaking_card.dart';
+import '../lesson/tone_card.dart';
+import '../lesson/writing_card.dart';
 import '../plural.dart';
+import '../services_scope.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
-import '../widgets/level_badge.dart';
+import '../widgets/example_card.dart';
 import '../widgets/paper_boat.dart';
 import '../widgets/pressable.dart';
-import '../widgets/word_details.dart';
+import '../widgets/tone_guide.dart';
 
 Future<void> openTraining(
   BuildContext context, {
@@ -26,7 +37,7 @@ Future<void> openTraining(
     MaterialPageRoute<void>(
       builder: (context) {
         return TrainingScreen(
-          session: StudySession(title: title, words: plan.allWords),
+          session: StudySession(title: title, tasks: plan.tasks),
         );
       },
     ),
@@ -44,61 +55,241 @@ class TrainingScreen extends StatefulWidget {
   }
 }
 
-class _TrainingScreenState extends State<TrainingScreen> {
+class _TrainingScreenState extends State<TrainingScreen>
+    with SingleTickerProviderStateMixin {
+  static const double _maximumWidth = 620;
+  static const int _lastStage = 2;
+  static const Duration _toneAnswerTime = Duration(milliseconds: 1700);
+  static final Map<LogicalKeyboardKey, int> _toneKeys = {
+    LogicalKeyboardKey.digit1: 1,
+    LogicalKeyboardKey.digit2: 2,
+    LogicalKeyboardKey.digit3: 3,
+    LogicalKeyboardKey.digit4: 4,
+    LogicalKeyboardKey.digit5: 5,
+    LogicalKeyboardKey.numpad1: 1,
+    LogicalKeyboardKey.numpad2: 2,
+    LogicalKeyboardKey.numpad3: 3,
+    LogicalKeyboardKey.numpad4: 4,
+    LogicalKeyboardKey.numpad5: 5,
+  };
+
+  late final AnimationController _flight = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 380),
+  );
   late StudySession _session = widget.session;
-  bool _revealed = false;
-  bool _hinted = false;
+  StudyTask? _task;
+  WritingExercise? _exercise;
+  ToneExercise? _tones;
+  Timer? _next;
+  List<WordExample> _examples = const [];
+  bool _started = false;
+  bool _showsExamples = false;
+  bool _examplesOpened = false;
+  bool? _verdict;
+  bool? _suggestion;
+  int _stage = 0;
   int _step = 0;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _prepare(StudyScope.of(context));
+    }
+  }
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    _flight.dispose();
+    super.dispose();
+  }
+
+  void _prepare(StudyController controller) {
+    final task = _session.current;
+    _task = task;
+    _step += 1;
+    _stage = 0;
+    _verdict = null;
+    _suggestion = null;
+    _showsExamples = false;
+    _examplesOpened = false;
+    _flight.value = 0;
+    _examples = task == null ? const [] : controller.examplesFor(task.word);
+    _exercise = task?.mode == StudyMode.writing
+        ? controller.writingFor(task!.word)
+        : null;
+    _tones = task?.mode == StudyMode.tones
+        ? controller.tonesFor(task!.word)
+        : null;
+    if (_tones != null) {
+      _speakWhenShown(task!);
+    }
+  }
+
+  void _speak(Word word) {
+    final asset = SpeechAssets.word(word);
+    if (asset != null) {
+      ServicesScope.of(context).speaker.play(asset);
+    }
+  }
+
+  void _speakAutomatically(Word word) {
+    if (StudyScope.of(context).settings.speaksWords) {
+      _speak(word);
+    }
+  }
+
+  void _speakWhenShown(StudyTask task) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _task == task) {
+        _speakAutomatically(task.word);
+      }
+    });
+  }
+
+  void _chooseTone(int tone) {
+    final task = _task;
+    final tones = _tones;
+    if (task == null || tones == null || _verdict != null || _showsExamples) {
+      return;
+    }
+    if (tones.isComplete) {
+      return;
+    }
+    setState(() {
+      tones.choose(tone);
+      if (tones.isComplete) {
+        _suggestion = tones.mistakes == 0;
+      }
+    });
+    if (!tones.isComplete) {
+      return;
+    }
+    _speakAutomatically(task.word);
+    if (tones.mistakes == 0) {
+      _next = Timer(_toneAnswerTime, () {
+        _answer(true);
+      });
+    }
+  }
+
+  void _returnToTone(int position) {
+    setState(() {
+      _tones?.returnTo(position);
+    });
+  }
+
+  void _continueTones(ToneExercise tones) {
+    if (tones.isComplete) {
+      _answer(tones.mistakes == 0);
+    } else {
+      _speak(_task!.word);
+    }
+  }
+
   void _reveal() {
-    if (_session.isComplete) {
+    final task = _task;
+    if (task == null || _verdict != null) {
+      return;
+    }
+    if (_showsExamples) {
+      setState(() {
+        _examplesOpened = true;
+      });
+      return;
+    }
+    final tones = _tones;
+    if (tones != null) {
+      _continueTones(tones);
+      return;
+    }
+    if (task.mode == StudyMode.writing || _stage >= _lastStage) {
       return;
     }
     setState(() {
-      _revealed = !_revealed;
+      _stage += 1;
     });
+    if (_stage == _lastStage) {
+      _speakAutomatically(task.word);
+    }
   }
 
-  void _showHint() {
-    setState(() {
-      _hinted = true;
-    });
-  }
-
-  void _nextCard() {
-    setState(() {
-      _revealed = false;
-      _hinted = false;
-      _step += 1;
-    });
-  }
-
-  void _answer(StudyController controller, {required bool passed}) {
-    if (!_revealed || _session.isComplete) {
+  void _hint() {
+    if (_tones != null && !_showsExamples) {
+      _next?.cancel();
+      showToneGuide(context);
       return;
     }
+    final exercise = _exercise;
+    if (_showsExamples || exercise == null) {
+      _reveal();
+      return;
+    }
+    setState(exercise.showHint);
+  }
+
+  void _toggleExamples() {
+    if (_verdict != null || _examples.isEmpty) {
+      return;
+    }
+    _next?.cancel();
+    setState(() {
+      _showsExamples = !_showsExamples;
+    });
+  }
+
+  Future<void> _answer(bool passed) async {
+    if (_task == null || _verdict != null || _showsExamples) {
+      return;
+    }
+    _next?.cancel();
+    final controller = StudyScope.of(context);
+    setState(() {
+      _verdict = passed;
+    });
     controller.answer(_session, passed: passed);
-    _nextCard();
+    await _flyAway(controller);
   }
 
-  void _markKnown(StudyController controller) {
-    if (_session.isComplete) {
+  Future<void> _skip() async {
+    if (_task == null || _verdict != null || _showsExamples) {
       return;
     }
+    _next?.cancel();
+    final controller = StudyScope.of(context);
+    setState(() {
+      _verdict = true;
+    });
     controller.markCurrentKnown(_session);
-    _nextCard();
+    await _flyAway(controller);
+  }
+
+  Future<void> _flyAway(StudyController controller) async {
+    try {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _flight.value = 1;
+      } else {
+        await _flight.forward(from: 0).orCancel;
+      }
+    } on TickerCanceled {
+      return;
+    }
+    setState(() {
+      _prepare(controller);
+    });
   }
 
   void _continueWith(LearningPlan plan) {
     setState(() {
-      _session = StudySession(title: _session.title, words: plan.allWords);
-      _revealed = false;
-      _hinted = false;
-      _step = 0;
+      _session = StudySession(title: _session.title, tasks: plan.tasks);
+      _prepare(StudyScope.of(context));
     });
   }
 
-  KeyEventResult _handleKey(StudyController controller, KeyEvent event) {
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) {
       return KeyEventResult.ignored;
     }
@@ -107,377 +298,243 @@ class _TrainingScreenState extends State<TrainingScreen> {
       Navigator.of(context).maybePop();
       return KeyEventResult.handled;
     }
-    if (_session.isComplete) {
+    final task = _task;
+    if (task == null) {
       return KeyEventResult.ignored;
     }
     if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.enter) {
       _reveal();
       return KeyEventResult.handled;
     }
+    final tones = _tones;
+    if (tones != null && !tones.isComplete) {
+      final tone = _toneKeys[key];
+      if (tone != null) {
+        _chooseTone(tone);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.backspace) {
+        _returnToTone(tones.index - 1);
+        return KeyEventResult.handled;
+      }
+    }
     if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.digit1) {
-      _answer(controller, passed: false);
+      _answer(false);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowRight ||
         key == LogicalKeyboardKey.digit2) {
-      _answer(controller, passed: true);
+      _answer(true);
+      return KeyEventResult.handled;
+    }
+    if (event.physicalKey == PhysicalKeyboardKey.keyR) {
+      _speak(task.word);
+      return KeyEventResult.handled;
+    }
+    if (event.physicalKey == PhysicalKeyboardKey.keyE) {
+      _toggleExamples();
+      return KeyEventResult.handled;
+    }
+    if (event.physicalKey == PhysicalKeyboardKey.keyH) {
+      _hint();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
 
+  String get _title {
+    switch (_task?.mode) {
+      case StudyMode.meaning:
+        return 'Прочитай и переведи';
+      case StudyMode.tones:
+        return 'Определи тоны';
+      case StudyMode.writing:
+        return 'Напиши иероглиф';
+      case StudyMode.pronunciation:
+        return 'Произнеси слово';
+      case null:
+        return _session.title;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    final controller = StudyScope.of(context);
-    final word = _session.current;
+    final task = _task;
     return Scaffold(
       backgroundColor: palette.training,
       body: Focus(
         autofocus: true,
-        onKeyEvent: (node, event) {
-          return _handleKey(controller, event);
-        },
+        onKeyEvent: _handleKey,
         child: SafeArea(
-          child: Column(
-            children: [
-              _TrainingHeader(session: _session),
-              Expanded(
-                child: word == null
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maximumWidth),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                child: task == null
                     ? _SessionSummary(
                         session: _session,
                         onContinue: _continueWith,
                       )
-                    : _buildCard(controller, word),
+                    : _buildTask(task),
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildCard(StudyController controller, Word word) {
+  Widget _buildTask(StudyTask task) {
     return Column(
       children: [
+        LessonHeader(title: _title, session: _session),
+        const SizedBox(height: 12),
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 560,
-                  maxHeight: 520,
-                ),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: _FlipCard(
-                    key: ValueKey('$_step-${word.id}'),
-                    revealed: _revealed,
-                    front: _CardFront(
-                      word: word,
-                      status: controller.statusOf(word),
-                      hinted: _hinted,
-                    ),
-                    back: _CardBack(word: word),
-                    onTap: _reveal,
-                  ),
+          child: GestureDetector(
+            onTap: _reveal,
+            child: FlyingCard(
+              flight: _flight,
+              verdict: _verdict,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                child: KeyedSubtree(
+                  key: ValueKey((_step, _showsExamples)),
+                  child: _showsExamples
+                      ? _LessonExamples(
+                          task: task,
+                          examples: _examples,
+                          opened: _examplesOpened,
+                        )
+                      : _buildCard(task),
                 ),
               ),
             ),
           ),
         ),
-        _TrainingActions(
-          revealed: _revealed,
-          hinted: _hinted,
-          onReveal: _reveal,
-          onHint: _showHint,
-          onKnown: () {
-            _markKnown(controller);
-          },
-          onAnswer: (passed) {
-            _answer(controller, passed: passed);
-          },
+        const SizedBox(height: 14),
+        LessonActions(
+          verdict: _verdict,
+          suggestion: _suggestion,
+          showsExamples: _showsExamples,
+          onSkip: _skip,
+          onAnswer: _answer,
+          onExamples: _examples.isEmpty ? null : _toggleExamples,
+          onHint: _hint,
         ),
       ],
     );
   }
-}
 
-class _TrainingHeader extends StatelessWidget {
-  const _TrainingHeader({required this.session});
-
-  final StudySession session;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-      child: Row(
-        children: [
-          RoundIconButton(
-            icon: Icons.arrow_back_rounded,
-            tooltip: 'Закончить урок',
-            color: palette.surface,
-            foreground: palette.text,
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-          ),
-          const SizedBox(width: 20),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(session.title, style: AppText.title(context)),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: session.total == 0
-                        ? 1
-                        : session.finished / session.total,
-                    minHeight: 8,
-                    color: palette.accent,
-                    backgroundColor: palette.isDaydoshi
-                        ? palette.track
-                        : palette.surface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 20),
-          Text(
-            '${session.finished}/${session.total}',
-            style: AppText.title(context),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FlipCard extends StatelessWidget {
-  const _FlipCard({
-    super.key,
-    required this.revealed,
-    required this.front,
-    required this.back,
-    required this.onTap,
-  });
-
-  final bool revealed;
-  final Widget front;
-  final Widget back;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: revealed ? 1 : 0),
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeInOut,
-      builder: (context, value, child) {
-        final showBack = value >= 0.5;
-        final angle = showBack ? (value - 1) * pi : value * pi;
-        return Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.0008)
-            ..rotateY(angle),
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: BoxDecoration(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(40),
-              ),
-              child: showBack ? back : front,
-            ),
-          ),
+  Widget _buildCard(StudyTask task) {
+    switch (task.mode) {
+      case StudyMode.meaning:
+        return LessonCardText(
+          word: task.word,
+          showsHanzi: true,
+          showsGloss: _stage >= 1,
+          showsPinyin: _stage >= 2,
         );
+      case StudyMode.tones:
+        return ToneCard(
+          word: task.word,
+          exercise: _tones!,
+          onChoose: _chooseTone,
+          onReturn: _returnToTone,
+        );
+      case StudyMode.writing:
+        return WritingCard(
+          word: task.word,
+          exercise: _exercise!,
+          onCompleted: () {
+            setState(() {
+              _suggestion = _exercise!.mistakes <= _exercise!.characters.length;
+            });
+            _speakAutomatically(task.word);
+          },
+        );
+      case StudyMode.pronunciation:
+        return _buildSpeaking(task.word);
+    }
+  }
+
+  Widget _buildSpeaking(Word word) {
+    final coach = ServicesScope.of(context).coach;
+    if (coach == null) {
+      return Column(
+        children: [
+          Expanded(
+            child: LessonCardText(
+              word: word,
+              glossFirst: true,
+              showsGloss: true,
+              showsHanzi: _stage >= 1,
+              showsPinyin: _stage >= 2,
+            ),
+          ),
+          Text(
+            'Проверка через микрофон есть в программе, в браузере её нет.',
+            textAlign: TextAlign.center,
+            style: AppText.muted(context),
+          ),
+          const SizedBox(height: 14),
+        ],
+      );
+    }
+    return SpeakingCard(
+      word: word,
+      coach: coach,
+      stage: _stage,
+      onHeard: (good) {
+        setState(() {
+          _suggestion = good;
+        });
       },
     );
   }
 }
 
-class _CardFront extends StatelessWidget {
-  const _CardFront({
-    required this.word,
-    required this.status,
-    required this.hinted,
+class _LessonExamples extends StatelessWidget {
+  const _LessonExamples({
+    required this.task,
+    required this.examples,
+    required this.opened,
   });
 
-  final Word word;
-  final WordStatus status;
-  final bool hinted;
+  final StudyTask task;
+  final List<WordExample> examples;
+  final bool opened;
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              LevelBadge(level: word.level),
-              const Spacer(),
-              Text(
-                status == WordStatus.learned ? 'повторение' : 'новое слово',
-                style: AppText.muted(context),
-              ),
-            ],
-          ),
-          Expanded(
-            child: Center(
-              child: FittedBox(
-                child: Text(
-                  word.hanzi,
-                  style: AppText.hanzi(context, size: 132),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 40,
-            child: Text(
-              hinted ? word.pinyin : '',
-              style: AppText.body(context).copyWith(fontSize: 24),
-            ),
-          ),
-        ],
-      ),
-    );
+  ExampleMask get _mask {
+    if (opened) {
+      return ExampleMask.none;
+    }
+    switch (task.mode) {
+      case StudyMode.meaning:
+        return const ExampleMask(translation: true, pinyin: true);
+      case StudyMode.tones:
+        return const ExampleMask(pinyin: true);
+      case StudyMode.writing:
+        return const ExampleMask(word: true);
+      case StudyMode.pronunciation:
+        return const ExampleMask(word: true, pinyin: true);
+    }
   }
-}
-
-class _CardBack extends StatelessWidget {
-  const _CardBack({required this.word});
-
-  final Word word;
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
         child: Column(
           children: [
-            Text(word.hanzi, style: AppText.hanzi(context, size: 72)),
-            const SizedBox(height: 6),
-            Text(
-              word.pinyin,
-              style: AppText.body(context).copyWith(fontSize: 24),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              word.gloss,
-              textAlign: TextAlign.center,
-              style: AppText.title(context).copyWith(fontSize: 22),
-            ),
-            const SizedBox(height: 26),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: palette.background,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: WordExample(word: word),
-            ),
+            for (final example in examples)
+              ExampleCard(example: example, word: task.word, mask: _mask),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TrainingActions extends StatelessWidget {
-  const _TrainingActions({
-    required this.revealed,
-    required this.hinted,
-    required this.onReveal,
-    required this.onHint,
-    required this.onKnown,
-    required this.onAnswer,
-  });
-
-  final bool revealed;
-  final bool hinted;
-  final VoidCallback onReveal;
-  final VoidCallback onHint;
-  final VoidCallback onKnown;
-  final void Function(bool passed) onAnswer;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 32),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          RoundIconButton(
-            icon: Icons.done_all_rounded,
-            tooltip: 'Уже знаю, больше не показывать',
-            color: palette.surface,
-            foreground: palette.text,
-            size: 52,
-            onPressed: onKnown,
-          ),
-          const SizedBox(width: 24),
-          if (revealed) ...[
-            RoundIconButton(
-              icon: Icons.close_rounded,
-              tooltip: 'Не помню (1 или ←)',
-              color: palette.wrong,
-              foreground: palette.onWrong,
-              size: 76,
-              onPressed: () {
-                onAnswer(false);
-              },
-            ),
-            const SizedBox(width: 28),
-            RoundIconButton(
-              icon: Icons.check_rounded,
-              tooltip: 'Помню (2 или →)',
-              color: palette.right,
-              foreground: palette.onRight,
-              size: 76,
-              onPressed: () {
-                onAnswer(true);
-              },
-            ),
-          ] else
-            SizedBox(
-              height: 76,
-              width: 252,
-              child: Center(
-                child: PillButton(
-                  label: 'Показать ответ',
-                  color: palette.strong,
-                  foreground: palette.onStrong,
-                  onPressed: onReveal,
-                ),
-              ),
-            ),
-          const SizedBox(width: 24),
-          RoundIconButton(
-            icon: Icons.lightbulb_outline_rounded,
-            tooltip: 'Подсказка: пиньинь',
-            color: hinted ? palette.highlight : palette.surface,
-            foreground: hinted ? palette.onHighlight : palette.text,
-            size: 52,
-            onPressed: revealed ? null : onHint,
-          ),
-        ],
       ),
     );
   }
@@ -512,7 +569,7 @@ class _SessionSummary extends StatelessWidget {
             Text('Урок пройден', style: AppText.display(context)),
             const SizedBox(height: 14),
             Text(
-              'Пройдено: ${wordsCount(session.finished)}. '
+              'Пройдено: ${wordsCount(session.finishedWords)}. '
               'С ошибками: ${session.mistakes}.',
               textAlign: TextAlign.center,
               style: AppText.body(context),

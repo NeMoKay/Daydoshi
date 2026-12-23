@@ -3,15 +3,25 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/word_list.dart';
 import '../screens/word_list_screen.dart';
 import '../study_scope.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 import 'pressable.dart';
 
 class WordListCard extends StatelessWidget {
-  const WordListCard({super.key, required this.list, this.showLevel = false});
+  const WordListCard({super.key, required this.list, this.showsLevel = false});
+
+  static const double height = 116;
 
   final WordList list;
-  final bool showLevel;
+  final bool showsLevel;
+
+  String get _kind {
+    if (list.isOwn) {
+      return 'мой список';
+    }
+    return showsLevel ? 'список слов · HSK ${list.level}' : 'список слов';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,79 +29,172 @@ class WordListCard extends StatelessWidget {
     final controller = StudyScope.of(context);
     final mastered = controller.masteredIn(list);
     final total = list.words.length;
-    final preview = list.words.take(3).map((word) => word.hanzi).join('  ');
-    return Pressable(
-      color: palette.surface,
-      onPressed: () {
-        openWordList(context, list);
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              preview,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.hanzi(context, size: 23),
-            ),
-            const Spacer(),
-            Text(
-              showLevel ? '${list.title} · HSK ${list.level}' : list.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.title(context).copyWith(fontSize: 15.5),
-            ),
-            const SizedBox(height: 10),
-            Row(
+    final favourite = controller.isFavourite(list);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Pressable(
+          color: palette.surface,
+          onPressed: () {
+            openWordList(context, list);
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 15, 20, 17),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  _kind,
+                  style: AppText.muted(context).copyWith(fontSize: 13),
+                ),
+                const SizedBox(height: 2),
                 Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: total == 0 ? 0 : mastered / total,
-                      minHeight: 6,
-                      color: palette.accent,
-                      backgroundColor: palette.track,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 40),
+                    child: Text(
+                      list.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.title(context).copyWith(fontSize: 17),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  '$mastered из $total',
-                  style: AppText.muted(context).copyWith(fontSize: 13),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          value: total == 0 ? 0 : mastered / total,
+                          minHeight: 3,
+                          color: palette.strong,
+                          backgroundColor: palette.track,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '$mastered из $total',
+                      style: AppText.muted(context).copyWith(fontSize: 13),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
-      ),
+        Positioned(
+          top: 14,
+          right: 14,
+          child: FavouriteMark(
+            selected: favourite,
+            onPressed: () {
+              controller.toggleFavourite(list);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class FavouriteMark extends StatelessWidget {
+  const FavouriteMark({
+    super.key,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return RoundIconButton(
+      icon: selected ? AppIcons.checkBold : AppIcons.plus,
+      tooltip: selected ? 'Убрать из избранного' : 'В избранное',
+      color: selected ? palette.strong : palette.surfaceMuted,
+      foreground: selected ? palette.onStrong : palette.text,
+      size: 32,
+      onPressed: onPressed,
     );
   }
 }
 
 class WordListGrid extends StatelessWidget {
-  const WordListGrid({super.key, required this.lists, this.showLevel = false});
+  const WordListGrid({
+    super.key,
+    required this.lists,
+    this.showsLevel = false,
+    this.first,
+  });
 
   final List<WordList> lists;
-  final bool showLevel;
+  final bool showsLevel;
+  final Widget? first;
 
   @override
   Widget build(BuildContext context) {
+    final cards = [
+      ?first,
+      for (final list in lists)
+        WordListCard(
+          key: ValueKey(list.id),
+          list: list,
+          showsLevel: showsLevel,
+        ),
+    ];
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 270,
-        mainAxisExtent: 142,
-        mainAxisSpacing: 14,
-        crossAxisSpacing: 14,
+        maxCrossAxisExtent: 360,
+        mainAxisExtent: WordListCard.height,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
       ),
-      itemCount: lists.length,
+      itemCount: cards.length,
       itemBuilder: (context, index) {
-        return WordListCard(list: lists[index], showLevel: showLevel);
+        return cards[index];
       },
+    );
+  }
+}
+
+class AddListCard extends StatelessWidget {
+  const AddListCard({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Pressable(
+      semanticLabel: label,
+      color: palette.surface,
+      onPressed: onPressed,
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: palette.strong,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(AppIcons.plus, size: 24, color: palette.onStrong),
+              ),
+              const SizedBox(width: 16),
+              Expanded(child: Text(label, style: AppText.body(context))),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
