@@ -1,5 +1,5 @@
 name: daydoshi
-description: "A new Flutter project."
+description: "Китайские слова и иероглифы: карточки, повторения и словарь без интернета."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -9,12 +9,33 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  fsrs: ^2.0.1
   material_ui: ^1.1.0
+  path: ^1.9.0
+  path_provider: ^2.1.7
+  sqlite3: ^3.9.4
+  typed_data: ^1.4.0
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/data/
+    - assets/licenses/
+  fonts:
+    - family: Onest
+      fonts:
+        - asset: assets/fonts/Onest.ttf
+    - family: Unbounded
+      fonts:
+        - asset: assets/fonts/Unbounded.ttf
+    - family: DaydoshiKai
+      fonts:
+        - asset: assets/fonts/DaydoshiKai-Regular.ttf
