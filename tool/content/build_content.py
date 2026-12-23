@@ -77,6 +77,11 @@ CREATE VIRTUAL TABLE dictionary_search USING fts5(
     content='',
     tokenize='unicode61 remove_diacritics 0'
 );
+CREATE TABLE strokes(
+    hanzi TEXT PRIMARY KEY,
+    outlines TEXT NOT NULL,
+    medians TEXT NOT NULL
+) WITHOUT ROWID;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -181,6 +186,42 @@ def read_translations(folder):
     return translations
 
 
+def read_examples(folder):
+    examples = {}
+    for path in sorted(folder.glob("*.txt")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            number, text = line.split(" ", 1)
+            examples[int(number)] = text
+    return examples
+
+
+def read_characters(path, words):
+    characters = {
+        item["char"] for item in json.loads(path.read_text(encoding="utf-8"))
+    }
+    for word in words:
+        characters.update(word["hanzi"])
+    return characters
+
+
+def write_strokes(db, path, characters):
+    count = 0
+    with path.open(encoding="utf-8") as source:
+        for line in source:
+            item = json.loads(line)
+            if item["character"] not in characters:
+                continue
+            medians = ";".join(
+                " ".join(f"{x},{y}" for x, y in median) for median in item["medians"]
+            )
+            db.execute(
+                "INSERT INTO strokes VALUES(?, ?, ?)",
+                (item["character"], ";".join(item["strokes"]), medians),
+            )
+            count += 1
+    return count
+
+
 def read_topics(path, words):
     topics = []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -218,7 +259,7 @@ def write_topics(db, topics):
                 )
 
 
-def write_words(db, words, translations):
+def write_words(db, words, translations, examples):
     for word in words:
         hanzi, gloss = translations[word["no"]]
         if hanzi != word["hanzi_official"]:
@@ -234,7 +275,7 @@ def write_words(db, words, translations):
                 gloss,
                 word["example_zh"],
                 word["example_pinyin"],
-                word["example_en"],
+                examples[word["no"]],
             ),
         )
 
@@ -285,6 +326,8 @@ def main():
     parser.add_argument("--hsk", type=Path, required=True)
     parser.add_argument("--cedict", type=Path, required=True)
     parser.add_argument("--bkrs", type=Path, required=True)
+    parser.add_argument("--characters", type=Path, required=True)
+    parser.add_argument("--strokes", type=Path, required=True)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     options = parser.parse_args()
@@ -300,7 +343,9 @@ def main():
     database_path.unlink(missing_ok=True)
     db = sqlite3.connect(database_path)
     db.executescript(SCHEMA)
-    write_words(db, words, translations)
+    write_words(db, words, translations, read_examples(Path(__file__).parent / "examples"))
+    characters = read_characters(options.characters, words)
+    stroke_count = write_strokes(db, options.strokes, characters)
     write_topics(db, read_topics(Path(__file__).parent / "topics.txt", words))
     dictionary_size = write_dictionary(db, cedict, bkrs, words, translations)
     db.execute("INSERT INTO meta VALUES('dictionary_size', ?)", (str(dictionary_size),))
@@ -315,6 +360,7 @@ def main():
     options.output.with_name("content_version.txt").write_text(version + "\n")
     print(
         f"Слов HSK: {len(words)}, статей словаря: {dictionary_size}, "
+        f"иероглифов с чертами: {stroke_count}, "
         f"база: {database_path.stat().st_size // 1024} КБ, "
         f"сжато: {len(packed) // 1024} КБ"
     )
