@@ -3,31 +3,49 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'app/opened_app.dart';
+import 'app/services.dart';
 import 'app/study_controller.dart';
 import 'data/local_storage.dart';
+import 'platform/microphone_coach.dart';
+import 'platform/sound_speaker.dart';
+import 'platform/system_files.dart';
 import 'ui/startup.dart';
 
-const Map<String, String> fontLicenses = {
-  'Onest': 'assets/licenses/onest.txt',
+const Map<String, String> bundledLicenses = {
+  'Daydoshi Sans (Geologica)': 'assets/licenses/geologica.txt',
   'Unbounded': 'assets/licenses/unbounded.txt',
   'Daydoshi Kai (LXGW WenKai)': 'assets/licenses/lxgw_wenkai.txt',
+  'Phosphor Icons': 'assets/licenses/phosphor.txt',
+  'Make Me a Hanzi (Arphic)': 'assets/licenses/arphic.txt',
+  'Kokoro, sherpa-onnx': 'assets/licenses/apache.txt',
 };
 
-Stream<LicenseEntry> loadFontLicenses() async* {
-  for (final entry in fontLicenses.entries) {
+Stream<LicenseEntry> loadBundledLicenses() async* {
+  for (final entry in bundledLicenses.entries) {
     final text = await rootBundle.loadString(entry.value);
     yield LicenseEntryWithLineBreaks([entry.key], text);
   }
 }
 
-Future<StudyController> openController() async {
+Future<OpenedApp> openApp() async {
   final folder = await getApplicationSupportDirectory();
   final storage = await LocalStorage.open(folder: folder, assets: rootBundle);
-  return StudyController(content: storage.content, progress: storage.progress);
+  return OpenedApp(
+    controller: StudyController(
+      content: storage.content,
+      progress: storage.progress,
+    ),
+    services: AppServices(
+      speaker: SoundSpeaker(),
+      files: const SystemFiles(),
+      coach: MicrophoneCoach(folder: folder, assets: rootBundle),
+    ),
+  );
 }
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  LicenseRegistry.addLicense(loadFontLicenses);
-  runApp(const Startup(open: openController));
+  LicenseRegistry.addLicense(loadBundledLicenses);
+  runApp(const Startup(open: openApp));
 }

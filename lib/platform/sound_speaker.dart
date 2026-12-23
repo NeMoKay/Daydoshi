@@ -1,0 +1,70 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+
+import '../app/services.dart';
+
+class SoundSpeaker implements Speaker {
+  SoundSpeaker() {
+    _player.onPlayerComplete.listen((event) {
+      _finish(completed: true);
+    });
+  }
+
+  static const String _assetRoot = 'assets/';
+
+  final AudioPlayer _player = AudioPlayer();
+  final ValueNotifier<String?> _playing = ValueNotifier(null);
+  Completer<bool>? _finished;
+
+  @override
+  ValueListenable<String?> get playing {
+    return _playing;
+  }
+
+  @override
+  Future<bool> play(String asset) {
+    return _start(asset, AssetSource(asset.substring(_assetRoot.length)));
+  }
+
+  @override
+  Future<bool> playFile(String path) {
+    return _start(path, DeviceFileSource(path));
+  }
+
+  Future<bool> _start(String name, Source source) async {
+    _finish(completed: false);
+    final finished = Completer<bool>();
+    _finished = finished;
+    _playing.value = name;
+    try {
+      await _player.stop();
+      if (!identical(_finished, finished)) {
+        return await finished.future;
+      }
+      await _player.play(source);
+    } on Exception catch (error) {
+      debugPrint('Не удалось проиграть $name: $error');
+      if (identical(_finished, finished)) {
+        _finish(completed: false);
+      }
+    }
+    return finished.future;
+  }
+
+  void _finish({required bool completed}) {
+    final finished = _finished;
+    _finished = null;
+    _playing.value = null;
+    if (finished != null && !finished.isCompleted) {
+      finished.complete(completed);
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    _finish(completed: false);
+    await _player.stop();
+  }
+}

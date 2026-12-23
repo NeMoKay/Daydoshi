@@ -15,7 +15,19 @@ class WordProgress {
 class DayActivity {
   int answers = 0;
   int passed = 0;
-  int learned = 0;
+  final Map<StudyMode, int> _learned = {};
+
+  int get learned {
+    return learnedIn(StudyMode.meaning);
+  }
+
+  int learnedIn(StudyMode mode) {
+    return _learned[mode] ?? 0;
+  }
+
+  void addLearned(StudyMode mode) {
+    _learned[mode] = learnedIn(mode) + 1;
+  }
 }
 
 class ProgressBook {
@@ -89,7 +101,7 @@ class ProgressBook {
     }
     if (progress.learnedAt == null && result.card.state == State.review) {
       progress.learnedAt = event.createdAt;
-      day.learned += 1;
+      day.addLearned(event.mode);
     }
   }
 
@@ -134,6 +146,10 @@ class ProgressBook {
     }
     final dueDay = CalendarDay.of(card.due);
     return dueDay.compareTo(CalendarDay.of(now)) <= 0;
+  }
+
+  DateTime? dueOf(int wordId, StudyMode mode) {
+    return progressOf(wordId, mode)?.card?.due;
   }
 
   DayActivity activityOn(CalendarDay day) {

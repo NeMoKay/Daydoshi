@@ -1,4 +1,4 @@
-enum StudyMode { meaning, writing, pronunciation }
+enum StudyMode { meaning, tones, writing, pronunciation }
 
 enum StudyEventKind { answer, markKnown, unmarkKnown }
 

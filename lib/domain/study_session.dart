@@ -1,19 +1,20 @@
-import 'word.dart';
+import 'study_task.dart';
 
 class StudySession {
-  StudySession({required this.title, required List<Word> words})
-    : _queue = List.of(words),
-      total = words.length;
+  StudySession({required this.title, required List<StudyTask> tasks})
+    : _queue = List.of(tasks),
+      total = tasks.length;
 
   static const int repeatDistance = 4;
 
   final String title;
   final int total;
-  final List<Word> _queue;
+  final List<StudyTask> _queue;
+  final Set<int> _words = {};
   final Set<int> _mistakes = {};
   int _finished = 0;
 
-  Word? get current {
+  StudyTask? get current {
     if (_queue.isEmpty) {
       return null;
     }
@@ -22,6 +23,10 @@ class StudySession {
 
   int get finished {
     return _finished;
+  }
+
+  int get finishedWords {
+    return _words.length;
   }
 
   int get mistakes {
@@ -33,9 +38,10 @@ class StudySession {
   }
 
   void resolveCurrent({required bool passed, required bool settled}) {
-    final word = _queue.removeAt(0);
+    final task = _queue.removeAt(0);
+    _words.add(task.word.id);
     if (!passed) {
-      _mistakes.add(word.id);
+      _mistakes.add(task.word.id);
     }
     if (settled) {
       _finished += 1;
@@ -44,11 +50,15 @@ class StudySession {
     final position = _queue.length < repeatDistance
         ? _queue.length
         : repeatDistance;
-    _queue.insert(position, word);
+    _queue.insert(position, task);
   }
 
-  void skipCurrent() {
-    _queue.removeAt(0);
-    _finished += 1;
+  void skipCurrentWord() {
+    final word = _queue.first.word;
+    final before = _queue.length;
+    _queue.removeWhere((task) {
+      return task.word.id == word.id;
+    });
+    _finished += before - _queue.length;
   }
 }

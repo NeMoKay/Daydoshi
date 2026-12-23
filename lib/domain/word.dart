@@ -6,10 +6,16 @@ class Word {
     required this.pinyin,
     required this.level,
     required this.gloss,
-    required this.exampleChinese,
-    required this.examplePinyin,
-    required this.exampleTranslation,
+    this.exampleChinese = '',
+    this.examplePinyin = '',
+    this.exampleTranslation = '',
   });
+
+  static const int ownLevel = 0;
+  static const int _firstOwnId = 1000000;
+  static const int _ownIdRange = 0x1000000000000;
+
+  static final RegExp _chinese = RegExp(r'[\u3400-\u9fff]');
 
   final int id;
   final String hanzi;
@@ -20,4 +26,24 @@ class Word {
   final String exampleChinese;
   final String examplePinyin;
   final String exampleTranslation;
+
+  bool get isOwn {
+    return level == ownLevel;
+  }
+
+  bool get hasExample {
+    return exampleChinese.isNotEmpty;
+  }
+
+  List<String> get characters {
+    return [for (final match in _chinese.allMatches(hanzi)) match.group(0)!];
+  }
+
+  static int ownIdFor(String hanzi, String pinyin) {
+    var hash = 7;
+    for (final unit in '$hanzi|$pinyin'.codeUnits) {
+      hash = (hash * 31 + unit) % _ownIdRange;
+    }
+    return _firstOwnId + hash;
+  }
 }

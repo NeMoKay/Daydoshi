@@ -2,25 +2,18 @@ import 'dart:math';
 
 import 'package:sqlite3/common.dart';
 
+import '../domain/progress_backup.dart';
 import '../domain/study_event.dart';
 import '../domain/study_settings.dart';
+import '../domain/word.dart';
 
 class ProgressRepository {
   ProgressRepository(this._database) {
-    _createTables();
+    _upgrade();
   }
 
-  static const int schemaVersion = 1;
-
-  final CommonDatabase _database;
-  final Random _random = Random.secure();
-
-  void _createTables() {
-    if (_database.userVersion >= schemaVersion) {
-      return;
-    }
-    _database.execute('''
-      BEGIN;
+  static const List<String> _upgrades = [
+    '''
       CREATE TABLE events(
         id TEXT PRIMARY KEY,
         word_id INTEGER NOT NULL,
@@ -37,9 +30,55 @@ class ProgressRepository {
         list_id TEXT PRIMARY KEY,
         added_at INTEGER NOT NULL
       );
-      PRAGMA user_version = $schemaVersion;
-      COMMIT;
-    ''');
+    ''',
+    '''
+      CREATE TABLE own_words(
+        id INTEGER PRIMARY KEY,
+        hanzi TEXT NOT NULL,
+        traditional TEXT NOT NULL,
+        pinyin TEXT NOT NULL,
+        gloss TEXT NOT NULL
+      );
+      CREATE TABLE own_lists(
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE own_list_words(
+        list_id TEXT NOT NULL REFERENCES own_lists(id),
+        word_id INTEGER NOT NULL,
+        position INTEGER NOT NULL,
+        PRIMARY KEY(list_id, word_id)
+      ) WITHOUT ROWID;
+    ''',
+  ];
+
+  static int get schemaVersion {
+    return _upgrades.length;
+  }
+
+  final CommonDatabase _database;
+  final Random _random = Random.secure();
+
+  void _upgrade() {
+    final current = _database.userVersion;
+    for (var version = current; version < schemaVersion; version += 1) {
+      _together(() {
+        _database.execute(_upgrades[version]);
+        _database.userVersion = version + 1;
+      });
+    }
+  }
+
+  void _together(void Function() change) {
+    _database.execute('BEGIN');
+    try {
+      change();
+      _database.execute('COMMIT');
+    } catch (_) {
+      _database.execute('ROLLBACK');
+      rethrow;
+    }
   }
 
   List<StudyEvent> loadEvents() {
@@ -88,7 +127,12 @@ class ProgressRepository {
         isUtc: true,
       ),
     );
-    _database.execute('INSERT INTO events VALUES(?, ?, ?, ?, ?, ?)', [
+    _insertEvent(event);
+    return event;
+  }
+
+  void _insertEvent(StudyEvent event) {
+    _database.execute('INSERT OR IGNORE INTO events VALUES(?, ?, ?, ?, ?, ?)', [
       event.id,
       event.wordId,
       event.kind.name,
@@ -96,7 +140,22 @@ class ProgressRepository {
       event.passed ? 1 : 0,
       event.createdAt.millisecondsSinceEpoch,
     ]);
-    return event;
+  }
+
+  void deleteAllEvents() {
+    _database.execute('DELETE FROM events');
+  }
+
+  void deleteEventsOf(Iterable<int> wordIds) {
+    _together(() {
+      final statement = _database.prepare(
+        'DELETE FROM events WHERE word_id = ?',
+      );
+      for (final wordId in wordIds) {
+        statement.execute([wordId]);
+      }
+      statement.close();
+    });
   }
 
   StudySettings loadSettings() {
@@ -134,6 +193,152 @@ class ProgressRepository {
     _database.execute('DELETE FROM favourite_lists WHERE list_id = ?', [
       listId,
     ]);
+  }
+
+  List<Word> loadOwnWords() {
+    final rows = _database.select('SELECT * FROM own_words ORDER BY id');
+    return [
+      for (final row in rows)
+        Word(
+          id: row['id'] as int,
+          hanzi: row['hanzi'] as String,
+          traditional: row['traditional'] as String,
+          pinyin: row['pinyin'] as String,
+          gloss: row['gloss'] as String,
+          level: Word.ownLevel,
+        ),
+    ];
+  }
+
+  List<OwnList> loadOwnLists() {
+    final rows = _database.select(
+      'SELECT * FROM own_lists ORDER BY created_at, id',
+    );
+    return [
+      for (final row in rows)
+        OwnList(
+          id: row['id'] as String,
+          title: row['title'] as String,
+          createdAt: DateTime.fromMillisecondsSinceEpoch(
+            row['created_at'] as int,
+            isUtc: true,
+          ),
+          wordIds: _wordIdsOf(row['id'] as String),
+        ),
+    ];
+  }
+
+  List<int> _wordIdsOf(String listId) {
+    final rows = _database.select(
+      'SELECT word_id FROM own_list_words WHERE list_id = ? '
+      'ORDER BY position, word_id',
+      [listId],
+    );
+    return [for (final row in rows) row['word_id'] as int];
+  }
+
+  OwnList createOwnList(String title, DateTime moment) {
+    final list = OwnList(
+      id: 'own/${_newIdentifier()}',
+      title: title,
+      createdAt: moment,
+      wordIds: const [],
+    );
+    _insertList(list);
+    return list;
+  }
+
+  void _insertList(OwnList list) {
+    _database.execute('INSERT OR IGNORE INTO own_lists VALUES(?, ?, ?)', [
+      list.id,
+      list.title,
+      list.createdAt.millisecondsSinceEpoch,
+    ]);
+  }
+
+  void renameOwnList(String listId, String title) {
+    _database.execute('UPDATE own_lists SET title = ? WHERE id = ?', [
+      title,
+      listId,
+    ]);
+  }
+
+  void deleteOwnList(String listId) {
+    _together(() {
+      _database.execute('DELETE FROM own_list_words WHERE list_id = ?', [
+        listId,
+      ]);
+      _database.execute('DELETE FROM own_lists WHERE id = ?', [listId]);
+      removeFavouriteList(listId);
+    });
+  }
+
+  void addToOwnList(String listId, List<Word> words) {
+    _together(() {
+      words.where((word) => word.isOwn).forEach(_insertWord);
+      _insertListWords(listId, [for (final word in words) word.id]);
+    });
+  }
+
+  void _insertWord(Word word) {
+    _database.execute('INSERT OR IGNORE INTO own_words VALUES(?, ?, ?, ?, ?)', [
+      word.id,
+      word.hanzi,
+      word.traditional,
+      word.pinyin,
+      word.gloss,
+    ]);
+  }
+
+  void _insertListWords(String listId, List<int> wordIds) {
+    final rows = _database.select(
+      'SELECT coalesce(max(position), 0) AS last FROM own_list_words '
+      'WHERE list_id = ?',
+      [listId],
+    );
+    var position = rows.first['last'] as int;
+    for (final wordId in wordIds) {
+      position += 1;
+      _database.execute(
+        'INSERT OR IGNORE INTO own_list_words VALUES(?, ?, ?)',
+        [listId, wordId, position],
+      );
+    }
+  }
+
+  void removeFromOwnList(String listId, int wordId) {
+    _database.execute(
+      'DELETE FROM own_list_words WHERE list_id = ? AND word_id = ?',
+      [listId, wordId],
+    );
+  }
+
+  ProgressBackup createBackup() {
+    return ProgressBackup(
+      events: loadEvents(),
+      settings: loadSettings(),
+      favourites: loadFavouriteLists().toList(),
+      ownWords: loadOwnWords(),
+      ownLists: loadOwnLists(),
+    );
+  }
+
+  void mergeBackup(ProgressBackup backup, DateTime moment) {
+    final startsEmpty = loadEvents().isEmpty;
+    _together(() {
+      backup.events.forEach(_insertEvent);
+      backup.ownWords.forEach(_insertWord);
+      for (final list in backup.ownLists) {
+        _insertList(list);
+        _insertListWords(list.id, list.wordIds);
+      }
+      for (final listId in backup.favourites) {
+        addFavouriteList(listId, moment);
+      }
+      if (startsEmpty) {
+        saveSettings(backup.settings);
+      }
+    });
   }
 
   String _newIdentifier() {

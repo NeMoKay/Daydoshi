@@ -42,4 +42,13 @@ class CalendarDay implements Comparable<CalendarDay> {
   int get hashCode {
     return Object.hash(year, month, day);
   }
+
+  @override
+  String toString() {
+    return [
+      '$year',
+      '$month'.padLeft(2, '0'),
+      '$day'.padLeft(2, '0'),
+    ].join('-');
+  }
 }

@@ -1,0 +1,79 @@
+import 'package:flutter/foundation.dart';
+
+import '../domain/pronunciation.dart';
+import '../domain/syllable.dart';
+import '../domain/word.dart';
+import '../domain/word_example.dart';
+
+class SpeechAssets {
+  const SpeechAssets._();
+
+  static String? word(Word word) {
+    if (word.isOwn) {
+      return null;
+    }
+    return 'assets/audio/words/${word.id}.m4a';
+  }
+
+  static String example(WordExample example) {
+    return 'assets/audio/examples/${example.wordId}.m4a';
+  }
+}
+
+abstract interface class Speaker {
+  ValueListenable<String?> get playing;
+
+  Future<bool> play(String asset);
+
+  Future<bool> playFile(String path);
+
+  Future<void> stop();
+}
+
+class PronunciationAttempt {
+  const PronunciationAttempt({required this.report, required this.recording});
+
+  final PronunciationReport? report;
+  final String recording;
+}
+
+abstract interface class PronunciationCoach {
+  ValueListenable<double> get loudness;
+
+  Future<bool> start({required VoidCallback onSilence});
+
+  Future<PronunciationAttempt> finish(List<Syllable> expected);
+
+  Future<void> cancel();
+}
+
+class SavedFile {
+  const SavedFile({
+    required this.name,
+    required this.extension,
+    required this.description,
+    required this.bytes,
+  });
+
+  final String name;
+  final String extension;
+  final String description;
+  final Uint8List bytes;
+}
+
+abstract interface class FileExchange {
+  Future<bool> save(SavedFile file);
+
+  Future<String?> openText({
+    required String description,
+    required List<String> extensions,
+  });
+}
+
+class AppServices {
+  const AppServices({required this.speaker, required this.files, this.coach});
+
+  final Speaker speaker;
+  final FileExchange files;
+  final PronunciationCoach? coach;
+}

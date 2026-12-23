@@ -12,4 +12,14 @@ class WordList {
   final String title;
   final int level;
   final List<Word> words;
+
+  bool get isOwn {
+    return level == Word.ownLevel;
+  }
+
+  bool contains(Word word) {
+    return words.any((other) {
+      return other.id == word.id;
+    });
+  }
 }

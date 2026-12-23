@@ -3,6 +3,7 @@ import 'package:sqlite3/common.dart';
 import '../domain/dictionary_entry.dart';
 import '../domain/dictionary_ranking.dart';
 import '../domain/pinyin.dart';
+import '../domain/strokes.dart';
 import '../domain/word.dart';
 import '../domain/word_list.dart';
 
@@ -46,6 +47,37 @@ class ContentRepository {
       list.words.add(wordsById[row['id']]!);
     }
     return lists.values.toList();
+  }
+
+  Set<String> loadStrokeCharacters() {
+    final rows = _database.select('SELECT hanzi FROM strokes');
+    return {for (final row in rows) row['hanzi'] as String};
+  }
+
+  CharacterStrokes? loadStrokes(String character) {
+    final rows = _database.select('SELECT * FROM strokes WHERE hanzi = ?', [
+      character,
+    ]);
+    if (rows.isEmpty) {
+      return null;
+    }
+    return CharacterStrokes.parse(
+      character: character,
+      outlines: rows.first['outlines'] as String,
+      medians: rows.first['medians'] as String,
+    );
+  }
+
+  DictionaryEntry? findEntry(String hanzi) {
+    final rows = _database.select(
+      'SELECT * FROM dictionary WHERE simplified = ?1 OR traditional = ?1 '
+      'ORDER BY simplified = ?1 DESC, id LIMIT 1',
+      [hanzi],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return _entriesFrom(rows).first;
   }
 
   List<DictionaryEntry> search(String query) {
