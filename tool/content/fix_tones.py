@@ -56,6 +56,7 @@ NATURAL_BONUS = 0.1
 PERFECT = 1 + TONE_WEIGHT
 ENOUGH_TRIES = 7
 NEUTRAL_LENGTH = 0.65
+CHANGEABLE_TONES = {"不": "4", "一": "1"}
 ALL_VARIANTS_LIMIT = 2
 
 
@@ -255,6 +256,10 @@ class Judge:
         self.written = syllables(word["pinyin_numbered"])
         self.spoken = spoken_syllables(word)
         self.tones = "".join(tone for _, tone, _ in self.spoken)
+        self.dictionary_tones = "".join(
+            CHANGEABLE_TONES.get(sign, tone)
+            for sign, (_, tone, _) in zip(word["hanzi"], self.written)
+        ).ljust(len(self.tones), "5")
 
     def score(self, sound, rate):
         heard = self.listener.hear(sound, rate)
@@ -264,8 +269,8 @@ class Judge:
         tones = self.tone_listener.hear(sound, rate, self.spoken)
         same = 0
         if len(tones) == len(self.tones):
-            pairs = zip(tones, self.tones)
-            same = sum(left == right for left, right in pairs) / len(tones)
+            triples = zip(tones, self.tones, self.dictionary_tones)
+            same = sum(tone in right for tone, *right in triples) / len(tones)
         return words + TONE_WEIGHT * same, heard, tones
 
 
