@@ -368,6 +368,20 @@ void main() {
     await close(tester, app);
   });
 
+  testWidgets('у слова без знака тона подписан нейтральный тон', (
+    tester,
+  ) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.search);
+    await tester.enterText(find.byType(TextField), '吗');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('нейтральный тон'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '妈妈');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('ma — нейтральный тон'), findsOneWidget);
+    await close(tester, app);
+  });
+
   testWidgets('слово из словаря добавляется в новый список', (tester) async {
     final app = await launch(tester);
     await openTab(tester, HomeTab.search);

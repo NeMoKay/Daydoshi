@@ -81,4 +81,30 @@ void main() {
     }
     expect(wrong, isEmpty);
   });
+
+  test('без знака тона стоят только служебные слова', () async {
+    final storage = await TestStorage.create();
+    addTearDown(storage.dispose);
+    final unmarked = {
+      for (final word in storage.storage.content.loadWords())
+        if (ToneExercise.of(word).syllables.every((syllable) {
+          return syllable.tone == Syllable.neutralTone;
+        }))
+          word.hanzi,
+    };
+    expect(unmarked, {
+      '吧',
+      '的',
+      '了',
+      '吗',
+      '们',
+      '呢',
+      '啊',
+      '地',
+      '得',
+      '过',
+      '着',
+      '子',
+    });
+  });
 }

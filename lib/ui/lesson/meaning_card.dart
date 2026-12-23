@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/services.dart';
 import '../../domain/word.dart';
 import '../theme/app_theme_data.dart';
+import '../widgets/neutral_note.dart';
 import '../widgets/sound_button.dart';
 import '../widgets/toned_pinyin.dart';
 
@@ -69,7 +70,12 @@ class LessonCardText extends StatelessWidget {
           ),
           _Revealed(
             visible: showsPinyin,
-            child: WordSound(word: word, size: 28),
+            child: Column(
+              children: [
+                WordSound(word: word, size: 28),
+                NeutralNote(word: word),
+              ],
+            ),
           ),
         ],
       ),

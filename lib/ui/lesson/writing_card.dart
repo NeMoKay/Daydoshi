@@ -6,6 +6,7 @@ import '../../domain/writing_exercise.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../widgets/neutral_note.dart';
 import 'meaning_card.dart';
 import 'writing_board.dart';
 
@@ -111,6 +112,7 @@ class _WritingCardState extends State<WritingCard> {
               complete: exercise.isStageComplete,
             ),
           ),
+          NeutralNote(word: widget.word),
         ],
       ),
     );

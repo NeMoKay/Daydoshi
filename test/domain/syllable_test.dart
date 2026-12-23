@@ -54,6 +54,26 @@ void main() {
     expect(tones('不好', 'bùhǎo'), [4, 3]);
   });
 
+  test('в 你好, 不错 и 一共 верны и словарный тон, и звучащий', () {
+    PronunciationReport report(String hanzi, String pinyin, String heard) {
+      final written = Syllable.split(pinyin);
+      final expected = Syllable.spoken(hanzi, written);
+      final syllables = Syllable.split(heard);
+      return PronunciationReport([
+        for (var index = 0; index < expected.length; index += 1)
+          SyllableScore(expected: expected[index], heard: syllables[index]),
+      ]);
+    }
+
+    expect(report('你好', 'nǐhǎo', 'nǐhǎo').tone, 100);
+    expect(report('你好', 'nǐhǎo', 'níhǎo').tone, 100);
+    expect(report('你好', 'nǐhǎo', 'nìhǎo').tone, lessThan(100));
+    expect(report('不错', 'búcuò', 'bùcuò').tone, 100);
+    expect(report('一共', 'yígòng', 'yīgòng').tone, 100);
+    expect(report('一共', 'yígòng', 'yǐgòng').tone, lessThan(100));
+    expect(report('没有', 'méiyǒu', 'měiyǒu').tone, lessThan(100));
+  });
+
   test('оценка снижается за тон и за звук и объясняет ошибку', () {
     final expected = Syllable.split('chēxiāng');
     PronunciationReport report(String heard) {

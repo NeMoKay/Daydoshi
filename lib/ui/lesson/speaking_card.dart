@@ -393,6 +393,16 @@ class _TonePair extends StatelessWidget {
 
   final SyllableScore score;
 
+  String _title(int tone) {
+    if (!score.hasRightTone) {
+      return 'нужно';
+    }
+    if (tone == Syllable.neutralTone) {
+      return 'нейтральный';
+    }
+    return 'тон';
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -401,7 +411,7 @@ class _TonePair extends StatelessWidget {
     return Row(
       children: [
         _NamedTone(
-          title: score.hasRightTone ? 'тон' : 'нужно',
+          title: _title(expected),
           tone: expected,
           color: palette.toneColor(expected),
         ),

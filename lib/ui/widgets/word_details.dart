@@ -10,6 +10,7 @@ import '../theme/palette.dart';
 import 'example_card.dart';
 import 'level_badge.dart';
 import 'list_actions.dart';
+import 'neutral_note.dart';
 import 'pressable.dart';
 
 String statusTitle(WordStatus status) {
@@ -47,6 +48,7 @@ class StudyWordPanel extends StatelessWidget {
             Text(statusTitle(status), style: AppText.muted(context)),
           ],
         ),
+        NeutralNote(word: word),
         const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),

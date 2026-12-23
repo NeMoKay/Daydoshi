@@ -43,7 +43,9 @@ class SyllableScore {
   }
 
   bool get hasRightTone {
-    return expected.tone == heard.tone || expected.tone == Syllable.neutralTone;
+    return expected.tone == heard.tone ||
+        expected.dictionaryTone == heard.tone ||
+        expected.tone == Syllable.neutralTone;
   }
 
   int get tone {

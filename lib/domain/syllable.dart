@@ -4,6 +4,7 @@ class Syllable {
     required this.finale,
     required this.tone,
     this.erhua = false,
+    this.dictionaryTone,
   });
 
   static const int neutralTone = 5;
@@ -15,6 +16,7 @@ class Syllable {
     4: 'àèìòùǜ',
   };
   static const String _vowels = 'aeiouü';
+  static const Map<String, int> _changeableTones = {'不': 4, '一': 1};
   static const Map<String, int> _nasals = {'ń': 2, 'ň': 3, 'ǹ': 4};
   static final RegExp _shape = RegExp(
     '^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?'
@@ -26,6 +28,7 @@ class Syllable {
   final String finale;
   final int tone;
   final bool erhua;
+  final int? dictionaryTone;
 
   String get plain {
     return '$initial$finale';
@@ -39,12 +42,18 @@ class Syllable {
     return '$initial$markedFinale${erhua ? 'r' : ''}';
   }
 
-  Syllable copyWith({String? initial, String? finale, int? tone}) {
+  Syllable copyWith({
+    String? initial,
+    String? finale,
+    int? tone,
+    int? dictionaryTone,
+  }) {
     return Syllable(
       initial: initial ?? this.initial,
       finale: finale ?? this.finale,
       tone: tone ?? this.tone,
       erhua: erhua,
+      dictionaryTone: dictionaryTone ?? this.dictionaryTone,
     );
   }
 
@@ -135,7 +144,11 @@ class Syllable {
       if (sign == '不' && tone == 4 && next == 4) {
         result[index] = result[index].copyWith(tone: 2);
       } else if (tone == 3 && next == 3) {
-        result[index] = result[index].copyWith(tone: 2);
+        result[index] = result[index].copyWith(tone: 2, dictionaryTone: 3);
+      }
+      final own = _changeableTones[sign];
+      if (own != null) {
+        result[index] = result[index].copyWith(dictionaryTone: own);
       }
     }
     return result;

@@ -14,6 +14,7 @@ import '../theme/palette.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/list_actions.dart';
 import '../widgets/mode_icon.dart';
+import '../widgets/neutral_note.dart';
 import '../widgets/pressable.dart';
 import '../widgets/word_details.dart';
 import 'reading_screen.dart';
@@ -658,6 +659,7 @@ class _WordRowState extends State<_WordRow> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       WordSound(word: word, size: 17),
+                      NeutralNote(word: word),
                       const SizedBox(height: 4),
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
