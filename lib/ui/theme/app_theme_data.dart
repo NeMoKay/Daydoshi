@@ -4,11 +4,11 @@ import 'palette.dart';
 import 'reading_style.dart';
 
 class AppFonts {
-  static const String text = 'DaydoshiSans';
+  static const String text = 'ShilaoSans';
   static const String display = 'Unbounded';
-  static const String chinese = 'DaydoshiKai';
+  static const String chinese = 'ShilaoKai';
   static const List<String> fallback = [
-    'DaydoshiKai',
+    'ShilaoKai',
     'Microsoft YaHei',
     'PingFang SC',
   ];

@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:daydoshi/documents/worksheet.dart';
-import 'package:daydoshi/domain/syllable.dart';
+import 'package:shilao/documents/worksheet.dart';
+import 'package:shilao/domain/syllable.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_storage.dart';
@@ -10,9 +10,7 @@ void main() {
   test('прописи собираются для всего уровня и для одного слова', () async {
     final storage = await TestStorage.create();
     addTearDown(storage.dispose);
-    final font = await FileAssets().load(
-      'assets/fonts/DaydoshiSans-Regular.ttf',
-    );
+    final font = await FileAssets().load('assets/fonts/ShilaoSans-Regular.ttf');
     Future<List<int>> build(int count) {
       final words = storage.controller.levelList(1).words.take(count);
       return Worksheet(

@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:daydoshi/app/study_controller.dart';
-import 'package:daydoshi/data/local_storage.dart';
+import 'package:shilao/app/study_controller.dart';
+import 'package:shilao/data/local_storage.dart';
 import 'package:flutter/services.dart';
 
 class FileAssets extends CachingAssetBundle {
@@ -30,7 +30,7 @@ class TestStorage {
   TestStorage._(this.folder, this.clock);
 
   static Future<TestStorage> create({DateTime? now}) async {
-    final folder = await Directory.systemTemp.createTemp('daydoshi_test_');
+    final folder = await Directory.systemTemp.createTemp('shilao_test_');
     final storage = TestStorage._(
       folder,
       TestClock(now ?? DateTime(2026, 12, 24, 12)),

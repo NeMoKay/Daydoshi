@@ -1,5 +1,5 @@
-import 'package:daydoshi/domain/word_import.dart';
-import 'package:daydoshi/domain/word_segmenter.dart';
+import 'package:shilao/domain/word_import.dart';
+import 'package:shilao/domain/word_segmenter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

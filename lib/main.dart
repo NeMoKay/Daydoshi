@@ -13,9 +13,9 @@ import 'platform/system_files.dart';
 import 'ui/startup.dart';
 
 const Map<String, String> bundledLicenses = {
-  'Daydoshi Sans (Geologica)': 'assets/licenses/geologica.txt',
+  'Shilao Sans (Geologica)': 'assets/licenses/geologica.txt',
   'Unbounded': 'assets/licenses/unbounded.txt',
-  'Daydoshi Kai (LXGW WenKai)': 'assets/licenses/lxgw_wenkai.txt',
+  'Shilao Kai (LXGW WenKai)': 'assets/licenses/lxgw_wenkai.txt',
   'Phosphor Icons': 'assets/licenses/phosphor.txt',
   'Make Me a Hanzi (Arphic)': 'assets/licenses/arphic.txt',
   'Kokoro, sherpa-onnx': 'assets/licenses/apache.txt',

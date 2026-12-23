@@ -5,8 +5,8 @@ from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-FAMILY = "Daydoshi Kai"
-POSTSCRIPT = "DaydoshiKai-Regular"
+FAMILY = "Shilao Kai"
+POSTSCRIPT = "ShilaoKai-Regular"
 
 
 def gb2312_characters():

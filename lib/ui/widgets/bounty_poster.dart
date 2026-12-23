@@ -44,7 +44,7 @@ class BountyPoster extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'DAYDOSHI',
+            'SHILAO',
             style: AppText.display(context, size: 24).copyWith(color: _ink),
           ),
           const SizedBox(height: 6),

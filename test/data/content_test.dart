@@ -1,4 +1,4 @@
-import 'package:daydoshi/app/study_controller.dart';
+import 'package:shilao/app/study_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_storage.dart';

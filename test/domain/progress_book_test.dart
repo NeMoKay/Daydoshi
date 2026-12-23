@@ -1,6 +1,6 @@
-import 'package:daydoshi/domain/calendar_day.dart';
-import 'package:daydoshi/domain/progress_book.dart';
-import 'package:daydoshi/domain/study_event.dart';
+import 'package:shilao/domain/calendar_day.dart';
+import 'package:shilao/domain/progress_book.dart';
+import 'package:shilao/domain/study_event.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const mode = StudyMode.meaning;

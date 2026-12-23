@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:daydoshi/data/local_storage.dart';
-import 'package:daydoshi/main.dart' as app;
-import 'package:daydoshi/ui/home_shell.dart';
-import 'package:daydoshi/ui/screens/training_screen.dart';
+import 'package:shilao/data/local_storage.dart';
+import 'package:shilao/main.dart' as app;
+import 'package:shilao/ui/home_shell.dart';
+import 'package:shilao/ui/screens/training_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

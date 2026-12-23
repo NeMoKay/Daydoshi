@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:daydoshi/domain/syllable.dart';
-import 'package:daydoshi/platform/speech_listener.dart';
+import 'package:shilao/domain/syllable.dart';
+import 'package:shilao/platform/speech_listener.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -23,7 +23,7 @@ void main() {
   testWidgets('произношение проверяется, даже если в пути русские буквы', (
     tester,
   ) async {
-    final folder = await Directory.systemTemp.createTemp('Дейдоши ');
+    final folder = await Directory.systemTemp.createTemp('Шилао ');
     for (final name in SpeechListener.modelFiles) {
       final file = File(path.join(folder.path, name));
       await file.writeAsBytes(await loadBytes('assets/speech/$name'));

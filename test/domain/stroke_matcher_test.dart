@@ -1,6 +1,6 @@
-import 'package:daydoshi/domain/stroke_matcher.dart';
-import 'package:daydoshi/domain/strokes.dart';
-import 'package:daydoshi/domain/writing_exercise.dart';
+import 'package:shilao/domain/stroke_matcher.dart';
+import 'package:shilao/domain/strokes.dart';
+import 'package:shilao/domain/writing_exercise.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_storage.dart';

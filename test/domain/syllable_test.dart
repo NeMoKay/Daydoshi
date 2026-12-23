@@ -1,5 +1,5 @@
-import 'package:daydoshi/domain/pronunciation.dart';
-import 'package:daydoshi/domain/syllable.dart';
+import 'package:shilao/domain/pronunciation.dart';
+import 'package:shilao/domain/syllable.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_storage.dart';

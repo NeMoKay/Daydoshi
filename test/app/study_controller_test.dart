@@ -1,9 +1,9 @@
-import 'package:daydoshi/domain/progress_backup.dart';
-import 'package:daydoshi/domain/progress_book.dart';
-import 'package:daydoshi/domain/study_event.dart';
-import 'package:daydoshi/domain/study_session.dart';
-import 'package:daydoshi/domain/study_settings.dart';
-import 'package:daydoshi/domain/word.dart';
+import 'package:shilao/domain/progress_backup.dart';
+import 'package:shilao/domain/progress_book.dart';
+import 'package:shilao/domain/study_event.dart';
+import 'package:shilao/domain/study_session.dart';
+import 'package:shilao/domain/study_settings.dart';
+import 'package:shilao/domain/word.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_storage.dart';

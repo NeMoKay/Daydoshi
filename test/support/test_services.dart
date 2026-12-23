@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:daydoshi/app/services.dart';
-import 'package:daydoshi/domain/pronunciation.dart';
-import 'package:daydoshi/domain/syllable.dart';
+import 'package:shilao/app/services.dart';
+import 'package:shilao/domain/pronunciation.dart';
+import 'package:shilao/domain/syllable.dart';
 import 'package:flutter/foundation.dart';
 
 class SilentSpeaker implements Speaker {

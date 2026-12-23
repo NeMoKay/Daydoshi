@@ -27,7 +27,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(60, 20);
   Win32Window::Size size(1160, 700);
-  if (!window.Create(L"Daydoshi", origin, size)) {
+  if (!window.Create(L"Shilao", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

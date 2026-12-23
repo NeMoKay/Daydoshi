@@ -189,7 +189,7 @@ Future<void> saveWorksheet(BuildContext context, WordList list) async {
     title: list.title,
     words: words,
     rowsPerWord: rows,
-    textFont: await rootBundle.load('assets/fonts/DaydoshiSans-Regular.ttf'),
+    textFont: await rootBundle.load('assets/fonts/ShilaoSans-Regular.ttf'),
   ).build();
   final saved = await files.save(
     SavedFile(

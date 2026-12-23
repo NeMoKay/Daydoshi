@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:daydoshi/domain/writing_exercise.dart';
-import 'package:daydoshi/ui/lesson/writing_board.dart';
-import 'package:daydoshi/ui/widgets/stroke_painting.dart';
+import 'package:shilao/domain/writing_exercise.dart';
+import 'package:shilao/ui/lesson/writing_board.dart';
+import 'package:shilao/ui/widgets/stroke_painting.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

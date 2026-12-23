@@ -41,7 +41,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Добро пожаловать в Daydoshi',
+                        'Добро пожаловать в Shilao',
                         style: AppText.display(context, size: 32),
                       ),
                     ),

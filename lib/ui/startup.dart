@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/opened_app.dart';
 import '../domain/study_settings.dart';
-import 'daydoshi_app.dart';
+import 'shilao_app.dart';
 import 'theme/app_theme_data.dart';
 import 'theme/palette.dart';
 import 'theme/reading_style.dart';
@@ -36,7 +36,7 @@ class _StartupState extends State<Startup> {
       builder: (context, snapshot) {
         final app = snapshot.data;
         if (app != null) {
-          return DaydoshiApp(app: app);
+          return ShilaoApp(app: app);
         }
         final failed = snapshot.connectionState == ConnectionState.done;
         return MaterialApp(

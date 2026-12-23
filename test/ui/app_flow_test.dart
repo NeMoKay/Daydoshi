@@ -1,10 +1,10 @@
-import 'package:daydoshi/app/opened_app.dart';
-import 'package:daydoshi/domain/study_event.dart';
-import 'package:daydoshi/domain/study_settings.dart';
-import 'package:daydoshi/ui/daydoshi_app.dart';
-import 'package:daydoshi/ui/home_shell.dart';
-import 'package:daydoshi/ui/lesson/writing_board.dart';
-import 'package:daydoshi/ui/theme/app_icons.dart';
+import 'package:shilao/app/opened_app.dart';
+import 'package:shilao/domain/study_event.dart';
+import 'package:shilao/domain/study_settings.dart';
+import 'package:shilao/ui/shilao_app.dart';
+import 'package:shilao/ui/home_shell.dart';
+import 'package:shilao/ui/lesson/writing_board.dart';
+import 'package:shilao/ui/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +45,7 @@ Future<Launched> launch(
     );
   });
   await tester.pumpWidget(
-    DaydoshiApp(
+    ShilaoApp(
       app: OpenedApp(
         controller: storage.controller,
         services: services.services,
@@ -428,7 +428,7 @@ void main() {
     await openTab(tester, HomeTab.settings);
     await press(tester, find.text('Сохранить в файл'));
     app.services.files.nextText = app.services.files.lastText;
-    expect(app.services.files.saved.single.name, 'Daydoshi 2026-12-24');
+    expect(app.services.files.saved.single.name, 'Shilao 2026-12-24');
 
     await press(tester, find.text('Сбросить мой прогресс'));
     await tester.tap(find.text('Сбросить'));

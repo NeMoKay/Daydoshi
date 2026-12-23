@@ -6,7 +6,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-FAMILY = "Daydoshi Sans"
+FAMILY = "Shilao Sans"
 WEIGHTS = {"Regular": 340, "Medium": 500, "Bold": 680}
 WEIGHT_CLASSES = {"Regular": 400, "Medium": 500, "Bold": 700}
 GAP = 60
@@ -66,7 +66,7 @@ def add_pinyin(font):
 
 
 def rename(font, style):
-    names = {1: FAMILY, 2: style, 3: f"{FAMILY} {style}", 4: f"{FAMILY} {style}", 6: f"DaydoshiSans-{style}"}
+    names = {1: FAMILY, 2: style, 3: f"{FAMILY} {style}", 4: f"{FAMILY} {style}", 6: f"ShilaoSans-{style}"}
     for record in list(font["name"].names):
         if record.nameID in names:
             record.string = names[record.nameID]
@@ -86,7 +86,7 @@ def main():
         add_pinyin(font)
         rename(font, style)
         font["OS/2"].usWeightClass = WEIGHT_CLASSES[style]
-        path = options.output / f"DaydoshiSans-{style}.ttf"
+        path = options.output / f"ShilaoSans-{style}.ttf"
         font.save(path)
         print(path.name, path.stat().st_size // 1024, "КБ")
 

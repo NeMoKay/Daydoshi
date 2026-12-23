@@ -65,14 +65,14 @@ class ProgressBackup {
     try {
       data = jsonDecode(text);
     } on FormatException {
-      throw const BackupException('Это не файл прогресса Daydoshi.');
+      throw const BackupException('Это не файл прогресса Shilao.');
     }
     if (data is! Map<String, dynamic> || data['format'] != format) {
-      throw const BackupException('Это не файл прогресса Daydoshi.');
+      throw const BackupException('Это не файл прогресса Shilao.');
     }
     if (data['version'] != version) {
       throw const BackupException(
-        'Файл сохранён более новой версией Daydoshi. Обновите программу.',
+        'Файл сохранён более новой версией Shilao. Обновите программу.',
       );
     }
     try {

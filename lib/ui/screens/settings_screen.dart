@@ -227,9 +227,9 @@ class _ProgressSettings extends StatelessWidget {
     final day = controller.today;
     final saved = await ServicesScope.of(context).files.save(
       SavedFile(
-        name: 'Daydoshi $day',
+        name: 'Shilao $day',
         extension: ProgressBackup.extension,
-        description: 'Прогресс Daydoshi',
+        description: 'Прогресс Shilao',
         bytes: utf8.encode(controller.exportProgress()),
       ),
     );
@@ -241,7 +241,7 @@ class _ProgressSettings extends StatelessWidget {
   Future<void> _import(BuildContext context) async {
     final controller = StudyScope.of(context);
     final text = await ServicesScope.of(context).files.openText(
-      description: 'Прогресс Daydoshi',
+      description: 'Прогресс Shilao',
       extensions: const [ProgressBackup.extension],
     );
     if (text == null || !context.mounted) {
@@ -333,7 +333,7 @@ class _About extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Daydoshi — личное некоммерческое приложение. '
+          'Shilao — личное некоммерческое приложение. '
           'Оно не связано с сервисом «Лаоши». '
           'Прогресс и записи голоса хранятся только на этом компьютере.',
           style: AppText.body(context),
@@ -351,7 +351,7 @@ class _About extends StatelessWidget {
           foreground: palette.text,
           compact: true,
           onPressed: () {
-            showLicensePage(context: context, applicationName: 'Daydoshi');
+            showLicensePage(context: context, applicationName: 'Shilao');
           },
         ),
       ],

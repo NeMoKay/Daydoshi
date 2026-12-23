@@ -1,6 +1,6 @@
-import 'package:daydoshi/domain/syllable.dart';
-import 'package:daydoshi/domain/tone_exercise.dart';
-import 'package:daydoshi/domain/toned_text.dart';
+import 'package:shilao/domain/syllable.dart';
+import 'package:shilao/domain/tone_exercise.dart';
+import 'package:shilao/domain/toned_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_storage.dart';

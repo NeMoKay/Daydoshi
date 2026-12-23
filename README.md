@@ -1,4 +1,4 @@
-# Daydoshi
+# Shilao
 
 Личное некоммерческое приложение для изучения китайских слов на Windows и Mac. Работает без интернета, аккаунта и сервера.
 
@@ -29,16 +29,16 @@
 
 Готовых архивов пока нет: они появятся после первой сборки на GitHub.
 
-**Windows 10 или 11.** Распаковать `Daydoshi-windows.zip` и запустить `daydoshi.exe`. Программа не подписана, поэтому при первом запуске Windows может показать синее окно: «Подробнее» → «Выполнить в любом случае».
+**Windows 10 или 11.** Распаковать `Shilao-windows.zip` и запустить `shilao.exe`. Программа не подписана, поэтому при первом запуске Windows может показать синее окно: «Подробнее» → «Выполнить в любом случае».
 
-**Mac.** Распаковать `Daydoshi-mac.zip` и перенести Daydoshi в «Программы». Если macOS не даёт открыть: «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».
+**Mac.** Распаковать `Shilao-mac.zip` и перенести Shilao в «Программы». Если macOS не даёт открыть: «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».
 
 При первой проверке произношения система спросит доступ к микрофону. Запись остаётся на компьютере.
 
 Прогресс лежит на компьютере в файле `progress.db`:
 
-- Windows: `%APPDATA%\com.nemokay\daydoshi`
-- Mac: `~/Library/Containers/com.nemokay.daydoshi/Data/Library/Application Support/com.nemokay.daydoshi`
+- Windows: `%APPDATA%\com.nemokay\shilao`
+- Mac: `~/Library/Containers/com.nemokay.shilao/Data/Library/Application Support/com.nemokay.shilao`
 
 ## Разработка
 
@@ -92,7 +92,7 @@ python3 tool/content/build_text_font.py --source Geologica.ttf --output assets/f
 - [Make Me a Hanzi](https://github.com/skishore/makemeahanzi): порядок и форма черт, Arphic Public License.
 - [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh): голос озвучки, Apache 2.0.
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) и модель Zipformer: проверка произношения, Apache 2.0.
-- Шрифты [Geologica](https://github.com/googlefonts/geologica), [Unbounded](https://github.com/googlefonts/unbounded) и [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) по лицензии OFL 1.1. К первому добавлены буквы пиньиня, последний сокращён, поэтому они называются Daydoshi Sans и Daydoshi Kai.
+- Шрифты [Geologica](https://github.com/googlefonts/geologica), [Unbounded](https://github.com/googlefonts/unbounded) и [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) по лицензии OFL 1.1. К первому добавлены буквы пиньиня, последний сокращён, поэтому они называются Shilao Sans и Shilao Kai.
 - Значки [Phosphor Icons](https://phosphoricons.com), MIT.
 
 Тексты лицензий лежат в `assets/licenses`.

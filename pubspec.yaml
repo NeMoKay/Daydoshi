@@ -1,4 +1,4 @@
-name: daydoshi
+name: shilao
 description: "Китайские слова и иероглифы: карточки, повторения и словарь без интернета."
 publish_to: 'none'
 version: 0.1.0+1
@@ -38,12 +38,12 @@ flutter:
     - assets/speech/
     - assets/licenses/
   fonts:
-    - family: DaydoshiSans
+    - family: ShilaoSans
       fonts:
-        - asset: assets/fonts/DaydoshiSans-Regular.ttf
-        - asset: assets/fonts/DaydoshiSans-Medium.ttf
+        - asset: assets/fonts/ShilaoSans-Regular.ttf
+        - asset: assets/fonts/ShilaoSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/DaydoshiSans-Bold.ttf
+        - asset: assets/fonts/ShilaoSans-Bold.ttf
           weight: 700
     - family: PhosphorLight
       fonts:
@@ -57,6 +57,6 @@ flutter:
     - family: Unbounded
       fonts:
         - asset: assets/fonts/Unbounded.ttf
-    - family: DaydoshiKai
+    - family: ShilaoKai
       fonts:
-        - asset: assets/fonts/DaydoshiKai-Regular.ttf
+        - asset: assets/fonts/ShilaoKai-Regular.ttf

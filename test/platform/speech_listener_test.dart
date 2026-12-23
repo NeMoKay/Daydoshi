@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:daydoshi/domain/syllable.dart';
-import 'package:daydoshi/platform/speech_listener.dart';
+import 'package:shilao/domain/syllable.dart';
+import 'package:shilao/platform/speech_listener.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/voice_sample.dart';

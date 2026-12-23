@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:daydoshi/app/opened_app.dart';
-import 'package:daydoshi/domain/study_event.dart';
-import 'package:daydoshi/domain/study_session.dart';
-import 'package:daydoshi/domain/study_settings.dart';
-import 'package:daydoshi/domain/syllable.dart';
-import 'package:daydoshi/ui/daydoshi_app.dart';
+import 'package:shilao/app/opened_app.dart';
+import 'package:shilao/domain/study_event.dart';
+import 'package:shilao/domain/study_session.dart';
+import 'package:shilao/domain/study_settings.dart';
+import 'package:shilao/domain/syllable.dart';
+import 'package:shilao/ui/shilao_app.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,7 +106,7 @@ void main() {
       await tester.pumpWidget(
         RepaintBoundary(
           key: const ValueKey('screen'),
-          child: DaydoshiApp(
+          child: ShilaoApp(
             app: OpenedApp(controller: controller, services: services.services),
           ),
         ),

@@ -9,8 +9,8 @@ import 'theme/app_theme_data.dart';
 import 'theme/palette.dart';
 import 'theme/reading_style.dart';
 
-class DaydoshiApp extends StatelessWidget {
-  const DaydoshiApp({super.key, required this.app});
+class ShilaoApp extends StatelessWidget {
+  const ShilaoApp({super.key, required this.app});
 
   final OpenedApp app;
 
@@ -24,7 +24,7 @@ class DaydoshiApp extends StatelessWidget {
           builder: (context) {
             final settings = StudyScope.of(context).settings;
             return MaterialApp(
-              title: 'Daydoshi',
+              title: 'Shilao',
               debugShowCheckedModeBanner: false,
               theme: buildTheme(
                 Palette.forTheme(settings.theme),

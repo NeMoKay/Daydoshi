@@ -5,7 +5,7 @@ class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     self.contentViewController = flutterViewController
-    self.title = "Daydoshi"
+    self.title = "Shilao"
     self.setContentSize(NSSize(width: 1160, height: 720))
     self.contentMinSize = NSSize(width: 940, height: 600)
     self.center()

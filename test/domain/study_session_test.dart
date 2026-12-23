@@ -1,7 +1,7 @@
-import 'package:daydoshi/domain/study_event.dart';
-import 'package:daydoshi/domain/study_session.dart';
-import 'package:daydoshi/domain/study_task.dart';
-import 'package:daydoshi/domain/word.dart';
+import 'package:shilao/domain/study_event.dart';
+import 'package:shilao/domain/study_session.dart';
+import 'package:shilao/domain/study_task.dart';
+import 'package:shilao/domain/word.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 StudyTask task(int id, [StudyMode mode = StudyMode.meaning]) {
