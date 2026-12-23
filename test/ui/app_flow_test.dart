@@ -467,7 +467,13 @@ void main() {
           await tester.pumpAndSettle();
         }
       }
+      await press(tester, find.text('Памятка по тонам'));
+      await press(tester, find.text('Понятно'));
       await openTab(tester, HomeTab.learn);
+      await press(tester, tip('Что входит в урок'));
+      await press(tester, find.text('Готово'));
+      await press(tester, tip('Клавиши в уроке'));
+      await press(tester, find.text('Понятно'));
       for (final mode in StudyMode.values) {
         app.storage.controller.changeSettings((current) {
           return current.copyWith(lessonModes: [mode]);
