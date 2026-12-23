@@ -1,0 +1,102 @@
+import 'dart:convert';
+
+import 'package:daydoshi/app/services.dart';
+import 'package:daydoshi/domain/pronunciation.dart';
+import 'package:daydoshi/domain/syllable.dart';
+import 'package:flutter/foundation.dart';
+
+class SilentSpeaker implements Speaker {
+  final List<String> played = [];
+  final ValueNotifier<String?> _playing = ValueNotifier(null);
+
+  @override
+  ValueListenable<String?> get playing {
+    return _playing;
+  }
+
+  @override
+  Future<bool> play(String asset) async {
+    played.add(asset);
+    return true;
+  }
+
+  @override
+  Future<bool> playFile(String path) async {
+    played.add(path);
+    return true;
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
+class MemoryFiles implements FileExchange {
+  final List<SavedFile> saved = [];
+  String? nextText;
+
+  @override
+  Future<bool> save(SavedFile file) async {
+    saved.add(file);
+    return true;
+  }
+
+  @override
+  Future<String?> openText({
+    required String description,
+    required List<String> extensions,
+  }) async {
+    return nextText;
+  }
+
+  String get lastText {
+    return utf8.decode(saved.last.bytes);
+  }
+}
+
+class ScriptedCoach implements PronunciationCoach {
+  ScriptedCoach({this.allowed = true, this.hear});
+
+  final bool allowed;
+  final List<Syllable>? Function(List<Syllable> expected)? hear;
+  final ValueNotifier<double> _loudness = ValueNotifier(0);
+
+  @override
+  ValueListenable<double> get loudness {
+    return _loudness;
+  }
+
+  @override
+  Future<bool> start({required VoidCallback onSilence}) async {
+    return allowed;
+  }
+
+  @override
+  Future<PronunciationAttempt> finish(List<Syllable> expected) async {
+    final answer = hear;
+    final heard = answer == null ? expected : answer(expected);
+    return PronunciationAttempt(
+      recording: 'запись.wav',
+      report: heard == null
+          ? null
+          : PronunciationReport([
+              for (var index = 0; index < expected.length; index += 1)
+                SyllableScore(expected: expected[index], heard: heard[index]),
+            ]),
+    );
+  }
+
+  @override
+  Future<void> cancel() async {}
+}
+
+class TestServices {
+  TestServices({PronunciationCoach? coach}) : coach = coach ?? ScriptedCoach();
+
+  final SilentSpeaker speaker = SilentSpeaker();
+  final MemoryFiles files = MemoryFiles();
+  final PronunciationCoach coach;
+
+  AppServices get services {
+    return AppServices(speaker: speaker, files: files, coach: coach);
+  }
+}

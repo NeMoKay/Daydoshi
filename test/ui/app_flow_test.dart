@@ -1,18 +1,33 @@
+import 'package:daydoshi/app/opened_app.dart';
+import 'package:daydoshi/domain/study_event.dart';
 import 'package:daydoshi/domain/study_settings.dart';
 import 'package:daydoshi/ui/daydoshi_app.dart';
 import 'package:daydoshi/ui/home_shell.dart';
+import 'package:daydoshi/ui/lesson/writing_board.dart';
+import 'package:daydoshi/ui/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_fonts.dart';
+import '../support/handwriting.dart';
+import '../support/test_services.dart';
 import '../support/test_storage.dart';
 
-Future<TestStorage> launch(
+class Launched {
+  const Launched(this.storage, this.services);
+
+  final TestStorage storage;
+  final TestServices services;
+}
+
+Future<Launched> launch(
   WidgetTester tester, {
-  Size size = const Size(1120, 700),
+  Size size = const Size(1120, 760),
   AppTheme theme = AppTheme.mint,
   bool onboarded = true,
+  List<StudyMode> modes = const [StudyMode.meaning],
+  ScriptedCoach? coach,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -21,17 +36,47 @@ Future<TestStorage> launch(
   await tester.runAsync(() async {
     storage = await TestStorage.create();
   });
+  final services = TestServices(coach: coach);
   storage.controller.changeSettings((current) {
-    return current.copyWith(theme: theme, onboarded: onboarded);
+    return current.copyWith(
+      theme: theme,
+      onboarded: onboarded,
+      lessonModes: modes,
+    );
   });
-  await tester.pumpWidget(DaydoshiApp(controller: storage.controller));
+  await tester.pumpWidget(
+    DaydoshiApp(
+      app: OpenedApp(
+        controller: storage.controller,
+        services: services.services,
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
-  return storage;
+  return Launched(storage, services);
 }
 
-Future<void> close(WidgetTester tester, TestStorage storage) async {
+Finder tip(String message) {
+  return find.byWidgetPredicate((widget) {
+    return widget is Tooltip && widget.message == message;
+  });
+}
+
+Future<void> close(WidgetTester tester, Launched app) async {
   await tester.pumpWidget(const SizedBox());
-  await tester.runAsync(storage.dispose);
+  await tester.runAsync(app.storage.dispose);
+}
+
+Future<void> press(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> openTab(WidgetTester tester, HomeTab tab) async {
+  await tester.tap(find.text(tab.title).first);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -40,142 +85,404 @@ void main() {
   testWidgets('выбор на первом экране сохраняется даже при быстрых нажатиях', (
     tester,
   ) async {
-    final storage = await launch(tester, onboarded: false);
+    final app = await launch(tester, onboarded: false);
     await tester.tap(find.text('HSK 2'));
     await tester.tap(find.text('Красно-чёрная'));
     await tester.tap(find.text('Начать учиться'));
     await tester.pumpAndSettle();
-    final settings = storage.controller.settings;
+    final settings = app.storage.controller.settings;
     expect(settings.theme, AppTheme.daydoshi);
     expect(settings.knownLevel, 2);
     expect(settings.targetLevel, 3);
     expect(find.byType(HomeShell), findsOneWidget);
-    await close(tester, storage);
+    await close(tester, app);
   });
 
   testWidgets('урок проходится с клавиатуры и попадает в прогресс', (
     tester,
   ) async {
-    final storage = await launch(tester);
-    await tester.tap(find.text('Учить значение'));
-    await tester.pumpAndSettle();
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
-    expect(storage.controller.totalAnswers, 0);
+    final app = await launch(tester);
+    final controller = app.storage.controller;
+    final first = controller.todayPlan().words.first;
+    await press(tester, find.text('Начать урок'));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
+    expect(app.services.speaker.played, ['assets/audio/words/${first.id}.m4a']);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    expect(storage.controller.totalAnswers, 1);
-    expect(storage.controller.totalPassed, 0);
+    expect(controller.totalAnswers, 1);
+    expect(controller.totalPassed, 0);
 
     var presses = 0;
     while (find.text('Урок пройден').evaluate().isEmpty && presses < 40) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       presses += 1;
     }
     expect(find.text('Урок пройден'), findsOneWidget);
     expect(find.textContaining('С ошибками: 1'), findsOneWidget);
-    expect(storage.controller.learnedToday, 5);
+    expect(controller.learnedToday, 5);
 
-    await tester.tap(find.text('Готово'));
-    await tester.pumpAndSettle();
+    await press(tester, find.text('Готово'));
     expect(find.text('Цель на сегодня выполнена!'), findsOneWidget);
-    expect(find.text('5 из 5'), findsOneWidget);
-    await close(tester, storage);
+    await close(tester, app);
   });
 
-  testWidgets('мышью можно ответить, взять подсказку и отметить известное', (
+  testWidgets('второе нажатие во время полёта карточки не считается ответом', (
     tester,
   ) async {
-    final storage = await launch(tester);
-    final first = storage.controller.todayPlan().allWords.first;
-    await tester.tap(find.text('Учить значение'));
+    final app = await launch(tester);
+    await press(tester, find.text('Начать урок'));
+    await tester.tap(tip('Знаю (2 или →)'));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    expect(find.text(first.pinyin), findsNothing);
-    await tester.tap(find.byIcon(Icons.lightbulb_outline_rounded));
-    await tester.pumpAndSettle();
-    expect(find.text(first.pinyin), findsOneWidget);
+    expect(app.storage.controller.totalAnswers, 1);
+    await close(tester, app);
+  });
 
-    await tester.tap(find.text('Показать ответ'));
+  testWidgets('мышью открываются перевод, чтение и примеры', (tester) async {
+    final app = await launch(tester);
+    final controller = app.storage.controller;
+    final first = controller.todayPlan().words.first;
+    await press(tester, find.text('Начать урок'));
+    final hint = tip('Подсказка (H)');
+    await tester.tap(hint);
     await tester.pumpAndSettle();
-    expect(find.text(first.gloss), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.check_rounded));
+    await tester.tap(hint);
     await tester.pumpAndSettle();
-    expect(storage.controller.totalPassed, 1);
+    expect(find.text(first.gloss).hitTestable(), findsOneWidget);
+    expect(find.text(first.pinyin).hitTestable(), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.done_all_rounded));
+    await tester.tap(tip('Примеры (E)'));
     await tester.pumpAndSettle();
-    expect(storage.controller.masteredTotal, 1);
-    expect(find.text('1/5'), findsOneWidget);
-    await close(tester, storage);
+    final example = controller.examplesFor(first).first;
+    expect(find.text(example.translation), findsNothing);
+    await tester.tap(hint);
+    await tester.pumpAndSettle();
+    expect(find.text(example.translation), findsOneWidget);
+    await tester.tap(tip('Вернуться к слову (E)'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(tip('Не учить это слово'));
+    await tester.pumpAndSettle();
+    expect(controller.masteredTotal, 1);
+    expect(controller.totalAnswers, 0);
+    await close(tester, app);
+  });
+
+  testWidgets('иероглиф пишется мышью: контур, потом по памяти', (
+    tester,
+  ) async {
+    final app = await launch(tester, modes: [StudyMode.writing]);
+    await tester.tap(find.text('Начать урок'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final hand = Handwriting(tester);
+    expect(hand.exercise.isTracing, isTrue);
+
+    await hand.writeStroke(reversed: true);
+    expect(find.text('Эту черту ведут в другую сторону'), findsOneWidget);
+    expect(hand.exercise.strokeIndex, 0);
+
+    await hand.writeAll();
+    expect(hand.exercise.isComplete, isTrue);
+    expect(hand.exercise.isTracing, isFalse);
+    expect(find.textContaining('Готово'), findsOneWidget);
+    expect(app.services.speaker.played, hasLength(1));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(app.storage.controller.totalAnswers, 1);
+    expect(app.storage.controller.totalPassed, 1);
+    expect(find.byType(WritingBoard), findsOneWidget);
+    await close(tester, app);
+  });
+
+  testWidgets('тоны выбираются мышью, верный ответ засчитывается сам', (
+    tester,
+  ) async {
+    final app = await launch(tester, modes: [StudyMode.tones]);
+    final controller = app.storage.controller;
+    final tasks = controller.todayPlan().tasks;
+    await press(tester, find.text('Начать урок'));
+    expect(find.text('Определи тоны'), findsOneWidget);
+    expect(app.services.speaker.played, [
+      'assets/audio/words/${tasks.first.word.id}.m4a',
+    ]);
+    for (final syllable in controller.tonesFor(tasks.first.word).syllables) {
+      final button = RegExp('^Тон ${syllable.tone},');
+      await tester.tap(find.bySemanticsLabel(button));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.textContaining('Верно!'), findsOneWidget);
+    expect(controller.totalAnswers, 0);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(controller.totalPassed, 1);
+    await close(tester, app);
+  });
+
+  testWidgets('после ошибки в тоне показан верный ответ, урок ждёт', (
+    tester,
+  ) async {
+    final app = await launch(tester, modes: [StudyMode.tones]);
+    final controller = app.storage.controller;
+    final word = controller.todayPlan().tasks.first.word;
+    await press(tester, find.text('Начать урок'));
+    final syllables = controller.tonesFor(word).syllables;
+    final wrong = syllables.first.tone == 4 ? 1 : 4;
+    final key = wrong == 4
+        ? LogicalKeyboardKey.digit4
+        : LogicalKeyboardKey.digit1;
+    for (var index = 0; index < syllables.length; index += 1) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('Правильно: '), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    expect(controller.totalAnswers, 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(controller.totalAnswers, 1);
+    expect(controller.totalPassed, 0);
+
+    await tester.tap(tip('Подсказка (H)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Третий: вниз и вверх'), findsOneWidget);
+    await tester.tap(find.text('Понятно'));
+    await tester.pumpAndSettle();
+    await close(tester, app);
+  });
+
+  testWidgets('оценка произношения показывает баллы и свою запись', (
+    tester,
+  ) async {
+    final app = await launch(tester, modes: [StudyMode.pronunciation]);
+    await press(tester, find.text('Начать урок'));
+    await tester.tap(tip('Сказать слово'));
+    await tester.pumpAndSettle();
+    expect(find.text('Слушаю…'), findsOneWidget);
+    await tester.tap(tip('Закончить запись'));
+    await tester.pumpAndSettle();
+    expect(find.text('Произношение'), findsOneWidget);
+    expect(find.text('Тон'), findsOneWidget);
+    expect(find.text('тон'), findsWidgets);
+    expect(find.text('100'), findsWidgets);
+    await tester.tap(find.text('Моя запись'));
+    expect(app.services.speaker.played, contains('запись.wav'));
+    await close(tester, app);
+  });
+
+  testWidgets('без доступа к микрофону объясняется, что делать', (
+    tester,
+  ) async {
+    final app = await launch(
+      tester,
+      modes: [StudyMode.pronunciation],
+      coach: ScriptedCoach(allowed: false),
+    );
+    await press(tester, find.text('Начать урок'));
+    await tester.tap(tip('Сказать слово'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Нет доступа к микрофону'), findsOneWidget);
+    await close(tester, app);
   });
 
   testWidgets('поиск показывает статью, а пустой запрос ничего не ломает', (
     tester,
   ) async {
-    final storage = await launch(tester);
-    await tester.tap(find.text('Поиск'));
-    await tester.pumpAndSettle();
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.search);
     await tester.enterText(find.byType(TextField), 'pingguo');
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('苹果'), findsWidgets);
     await tester.enterText(find.byType(TextField), 'щщщщ');
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('ничего не нашлось'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(tip('Очистить'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Попробуйте, например:'), findsOneWidget);
-    await close(tester, storage);
+    expect(find.text('Попробуй, например:'), findsOneWidget);
+    await close(tester, app);
   });
 
-  testWidgets('список из библиотеки добавляется в избранное', (tester) async {
-    final storage = await launch(tester);
-    await tester.tap(find.text('Библиотека'));
+  testWidgets('список из коллекции добавляется в избранное', (tester) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel(RegExp('^HSK 1,')));
+    await press(tester, find.text('Семья и люди'));
+    await tester.tap(tip('В избранное'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Семья и люди'));
+    await tester.tap(tip('Назад'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.star_border_rounded));
+    await tester.tap(tip('Назад'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await openTab(tester, HomeTab.learn);
+    expect(find.text('Семья и люди'), findsOneWidget);
+    await close(tester, app);
+  });
+
+  testWidgets('свой список создаётся, наполняется текстом и печатается', (
+    tester,
+  ) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel('Новый список'));
+    await tester.enterText(find.byType(TextField).last, 'Море');
+    await tester.pump();
+    await tester.tap(find.text('Создать'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Обучение'));
+
+    await tester.tap(find.text('Добавить слова'));
     await tester.pumpAndSettle();
-    expect(find.text('Семья и люди · HSK 1'), findsOneWidget);
-    await close(tester, storage);
+    await tester.enterText(
+      find.byType(TextField).last,
+      '海盗\n船长\nъъъ\n宝藏 bǎozàng сокровище',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Найдено: 3 слова'), findsOneWidget);
+    await tester.tap(find.text('Добавить'));
+    await tester.pumpAndSettle();
+    expect(find.text('海盗'), findsOneWidget);
+    expect(find.text('сокровище'), findsOneWidget);
+
+    await tester.tap(tip('Сделать прописи в PDF'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('3').last);
+      await tester.pump();
+      for (var wait = 0; wait < 100; wait += 1) {
+        if (app.services.files.saved.isNotEmpty) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(app.services.files.saved.single.name, 'Прописи — Море');
+    expect(app.services.files.saved.single.bytes.length, greaterThan(1000));
+    await close(tester, app);
+  });
+
+  testWidgets('слово из словаря добавляется в новый список', (tester) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.search);
+    await tester.enterText(find.byType(TextField), '海盗');
+    await tester.pump(const Duration(milliseconds: 300));
+    await press(tester, find.text('В список').first);
+    await tester.tap(find.text('Создать новый список'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Пираты');
+    await tester.pump();
+    await tester.tap(find.text('Создать'));
+    await tester.pumpAndSettle();
+    final list = app.storage.controller.ownLists.single;
+    expect(list.title, 'Пираты');
+    expect(list.words.single.hanzi, '海盗');
+    await close(tester, app);
+  });
+
+  testWidgets('чтение включает перевод и пиньинь и озвучивает подряд', (
+    tester,
+  ) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel(RegExp('^HSK 1,')));
+    await press(tester, find.text('Семья и люди'));
+    await tester.tap(tip('Почитать фразы со словами списка'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Перевод'));
+    await tester.tap(find.text('Пиньинь'));
+    await tester.tap(find.text('Пробелы'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('слушать подряд'));
+    await tester.pumpAndSettle();
+    expect(app.services.speaker.played, hasLength(8));
+    await close(tester, app);
+  });
+
+  testWidgets('прогресс сохраняется в файл, сбрасывается и возвращается', (
+    tester,
+  ) async {
+    final app = await launch(tester);
+    final controller = app.storage.controller;
+    controller.setKnown(controller.levelList(1).words.first, known: true);
+    await openTab(tester, HomeTab.settings);
+    await press(tester, find.text('Сохранить в файл'));
+    app.services.files.nextText = app.services.files.lastText;
+    expect(app.services.files.saved.single.name, 'Daydoshi 2026-12-24');
+
+    await press(tester, find.text('Сбросить мой прогресс'));
+    await tester.tap(find.text('Сбросить'));
+    await tester.pumpAndSettle();
+    expect(controller.masteredTotal, 0);
+
+    await press(tester, find.text('Загрузить из файла'));
+    expect(controller.masteredTotal, 1);
+
+    app.services.files.nextText = 'не тот файл';
+    await press(tester, find.text('Загрузить из файла'));
+    expect(controller.masteredTotal, 1);
+    expect(find.byType(SnackBar), findsOneWidget);
+    await close(tester, app);
+  });
+
+  testWidgets('последний вид заданий выключить нельзя', (tester) async {
+    final app = await launch(
+      tester,
+      modes: [StudyMode.meaning, StudyMode.writing],
+    );
+    await tester.tap(tip('Что входит в урок'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch).at(0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch).at(2));
+    await tester.pumpAndSettle();
+    expect(app.storage.controller.settings.lessonModes, [StudyMode.writing]);
+    await close(tester, app);
   });
 
   for (final theme in AppTheme.values) {
     testWidgets('в самом маленьком окне всё помещается: ${theme.name}', (
       tester,
     ) async {
-      final storage = await launch(
+      final app = await launch(
         tester,
         size: const Size(940, 600),
         theme: theme,
       );
+      app.storage.controller.changeSettings((current) {
+        return current.copyWith(pinyinSize: PinyinSize.large);
+      });
       for (final tab in HomeTab.values) {
-        await tester.tap(find.text(tab.title).first);
-        await tester.pumpAndSettle();
+        await openTab(tester, tab);
         if (tab == HomeTab.progress) {
-          await tester.tap(find.text('Статистика'));
+          await tester.tap(find.text('статистика'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('HSK 3.0'));
           await tester.pumpAndSettle();
         }
       }
-      await tester.tap(find.text('Обучение').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Учить значение'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Показать ответ'));
-      await tester.pumpAndSettle();
-      await close(tester, storage);
+      await openTab(tester, HomeTab.learn);
+      for (final mode in StudyMode.values) {
+        app.storage.controller.changeSettings((current) {
+          return current.copyWith(lessonModes: [mode]);
+        });
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Начать урок'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.tap(tip('Примеры (E)'));
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.tap(find.byIcon(AppIcons.arrowLeft));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+      await close(tester, app);
     });
   }
 }

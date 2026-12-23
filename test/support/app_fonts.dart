@@ -2,29 +2,30 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-const Map<String, String> _families = {
-  'Onest': 'assets/fonts/Onest.ttf',
-  'Unbounded': 'assets/fonts/Unbounded.ttf',
-  'DaydoshiKai': 'assets/fonts/DaydoshiKai-Regular.ttf',
+const Map<String, List<String>> _families = {
+  'DaydoshiSans': [
+    'assets/fonts/DaydoshiSans-Regular.ttf',
+    'assets/fonts/DaydoshiSans-Medium.ttf',
+    'assets/fonts/DaydoshiSans-Bold.ttf',
+  ],
+  'Unbounded': ['assets/fonts/Unbounded.ttf'],
+  'DaydoshiKai': ['assets/fonts/DaydoshiKai-Regular.ttf'],
+  'PhosphorLight': ['assets/fonts/Phosphor-Light.ttf'],
+  'PhosphorBold': ['assets/fonts/Phosphor-Bold.ttf'],
+  'PhosphorFill': ['assets/fonts/Phosphor-Fill.ttf'],
 };
 
 Future<void> loadAppFonts() async {
   for (final entry in _families.entries) {
-    await _load(entry.key, File(entry.value));
+    await _load(entry.key, entry.value.map(File.new).toList());
   }
-  final flutterRoot = Platform.environment['FLUTTER_ROOT']!;
-  await _load(
-    'MaterialIcons',
-    File(
-      '$flutterRoot/bin/cache/artifacts/material_fonts/'
-      'MaterialIcons-Regular.otf',
-    ),
-  );
 }
 
-Future<void> _load(String family, File file) async {
-  final bytes = await file.readAsBytes();
+Future<void> _load(String family, List<File> files) async {
   final loader = FontLoader(family);
-  loader.addFont(Future.value(ByteData.sublistView(bytes)));
+  for (final file in files) {
+    final bytes = await file.readAsBytes();
+    loader.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
   await loader.load();
 }

@@ -1,0 +1,124 @@
+import 'package:daydoshi/domain/stroke_matcher.dart';
+import 'package:daydoshi/domain/strokes.dart';
+import 'package:daydoshi/domain/writing_exercise.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/test_storage.dart';
+
+List<StrokePoint> shifted(List<StrokePoint> points, double dx, double dy) {
+  return [for (final point in points) StrokePoint(point.x + dx, point.y + dy)];
+}
+
+void writeAll(WritingExercise exercise) {
+  while (!exercise.isStageComplete) {
+    while (!exercise.isCharacterComplete) {
+      final median = exercise.shownCharacter.medians[exercise.strokeIndex];
+      expect(exercise.submit(median), StrokeVerdict.accepted);
+    }
+    exercise.nextCharacter();
+  }
+}
+
+void main() {
+  const matcher = StrokeMatcher();
+  late TestStorage storage;
+  late CharacterStrokes ben;
+
+  CharacterStrokes strokesOf(String character) {
+    return storage.storage.content.loadStrokes(character)!;
+  }
+
+  setUpAll(() async {
+    storage = await TestStorage.create();
+    ben = strokesOf('笨');
+  });
+
+  tearDownAll(() async {
+    await storage.dispose();
+  });
+
+  bool matches(List<StrokePoint> drawn, int strokeIndex) {
+    return matcher.matches(
+      drawn: drawn,
+      character: ben,
+      strokeIndex: strokeIndex,
+      outlineVisible: true,
+    );
+  }
+
+  test('для каждого иероглифа HSK есть черты, и точная обводка подходит', () {
+    final signs = {
+      for (final word in storage.storage.content.loadWords())
+        ...word.characters,
+    };
+    expect(signs.length, 1096);
+    for (final sign in signs) {
+      final strokes = strokesOf(sign);
+      expect(strokes.outlines.length, strokes.medians.length, reason: sign);
+      for (var index = 0; index < strokes.length; index += 1) {
+        expect(
+          matcher.matches(
+            drawn: strokes.medians[index],
+            character: strokes,
+            strokeIndex: index,
+            outlineVisible: true,
+          ),
+          isTrue,
+          reason: '$sign, черта ${index + 1}',
+        );
+      }
+    }
+  });
+
+  test('неровная черта рядом с образцом засчитывается', () {
+    expect(ben.length, 11);
+    expect(matches(shifted(ben.medians[0], 40, -30), 0), isTrue);
+    final line = ben.medians[6];
+    expect(matches([line.first, line.last], 6), isTrue);
+  });
+
+  test('чужая, обратная и слишком короткая черты не засчитываются', () {
+    expect(matches(ben.medians[7], 0), isFalse);
+    expect(matches(ben.medians[6].reversed.toList(), 6), isFalse);
+    final line = ben.medians[6];
+    expect(
+      matches([
+        line.first,
+        shifted([line.first], 20, 0).first,
+      ], 6),
+      isFalse,
+    );
+    expect(matches([line.first], 6), isFalse);
+  });
+
+  test('слово пишется сначала по контуру, потом по памяти', () {
+    final exercise = WritingExercise(
+      characters: [ben, strokesOf('人')],
+      startsWithOutline: true,
+    );
+    expect(exercise.showsOutline, isTrue);
+    writeAll(exercise);
+    expect(exercise.isComplete, isFalse);
+
+    exercise.writeFromMemory();
+    expect(exercise.showsOutline, isFalse);
+    expect(exercise.shownCharacter.character, '笨');
+    writeAll(exercise);
+    expect(exercise.isComplete, isTrue);
+    expect(exercise.mistakes, 0);
+  });
+
+  test('после трёх промахов показывается нужная черта', () {
+    final exercise = WritingExercise(
+      characters: [ben],
+      startsWithOutline: false,
+    );
+    for (var attempt = 0; attempt < 3; attempt += 1) {
+      expect(exercise.showsNextStroke, isFalse);
+      exercise.submit(ben.medians[7]);
+    }
+    expect(exercise.showsNextStroke, isTrue);
+    expect(exercise.submit(ben.medians[0]), StrokeVerdict.accepted);
+    expect(exercise.showsNextStroke, isFalse);
+  });
+}

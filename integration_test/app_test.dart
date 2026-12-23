@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:daydoshi/data/local_storage.dart';
 import 'package:daydoshi/main.dart' as app;
 import 'package:daydoshi/ui/home_shell.dart';
+import 'package:daydoshi/ui/screens/training_screen.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as path;
@@ -30,11 +32,11 @@ void main() {
     await tester.tap(start);
     await waitFor(tester, find.byType(HomeShell));
 
-    await tester.tap(find.text('Учить значение'));
-    await waitFor(tester, find.text('Показать ответ'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Показать ответ'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Начать урок'));
+    await waitFor(tester, find.byType(TrainingScreen));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(seconds: 1));
 
     final folder = await getApplicationSupportDirectory();
     final progress = File(
