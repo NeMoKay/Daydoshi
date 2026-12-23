@@ -7,12 +7,17 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  audioplayers: ^6.8.1
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   fsrs: ^2.0.1
   material_ui: ^1.1.0
   path: ^1.9.0
   path_provider: ^2.1.7
+  pdf: ^3.14.0
+  record: ^7.2.0
+  sherpa_onnx: ^2.0.4
   sqlite3: ^3.9.4
   typed_data: ^1.4.0
   web: ^1.1.0
@@ -28,11 +33,27 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/audio/words/
+    - assets/audio/examples/
+    - assets/speech/
     - assets/licenses/
   fonts:
-    - family: Onest
+    - family: DaydoshiSans
       fonts:
-        - asset: assets/fonts/Onest.ttf
+        - asset: assets/fonts/DaydoshiSans-Regular.ttf
+        - asset: assets/fonts/DaydoshiSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DaydoshiSans-Bold.ttf
+          weight: 700
+    - family: PhosphorLight
+      fonts:
+        - asset: assets/fonts/Phosphor-Light.ttf
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/Phosphor-Bold.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf
     - family: Unbounded
       fonts:
         - asset: assets/fonts/Unbounded.ttf
