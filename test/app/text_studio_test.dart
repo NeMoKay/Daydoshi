@@ -106,10 +106,14 @@ void main() {
     }
   });
 
-  test('знакомое предложение получает готовый перевод', () {
+  test('знакомое предложение получает готовый перевод и озвучку', () {
     final texts = storage.controller.texts;
-    expect(texts.readPasted('我家有五个人！').single.translation, isNotEmpty);
-    expect(texts.readPasted('我的猫会说法语。').single.translation, isEmpty);
+    final known = texts.readPasted('我家有五个人！').single;
+    expect(known.translation, isNotEmpty);
+    expect(File(known.audio!).existsSync(), isTrue);
+    final strange = texts.readPasted('我的猫会说法语。').single;
+    expect(strange.translation, isEmpty);
+    expect(strange.audio, isNull);
   });
 
   test('свой список получает истории своего уровня', () {

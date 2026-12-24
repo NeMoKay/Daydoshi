@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
+import '../../domain/practice/practice_log.dart';
 import '../../domain/tap_streak.dart';
 import '../services_scope.dart';
+import '../study_scope.dart';
 import '../theme/palette.dart';
 import 'pressable.dart';
 import 'talking_head.dart';
@@ -40,6 +42,8 @@ class _SoundButtonState extends State<SoundButton> {
 
   void _press(Speaker speaker) {
     if (_streak.tap()) {
+      StudyScope.of(context)
+          .recordPractice(PracticeKind.surprise, topic: 'head', passed: true);
       showTalkingHead(context, widget.asset);
     } else {
       speaker.play(widget.asset);
