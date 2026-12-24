@@ -1,1 +1,157 @@
-/Users/kay/Proga/Daydoshi/.github/workflows/desktop.yml
+name: Windows и Mac
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  checks:
+    name: Анализ и тесты
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Тесты
+        run: flutter test
+      - name: Проверка в настоящем окне
+        shell: pwsh
+        run: |
+          flutter test integration_test/app_test.dart -d windows
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          flutter test integration_test/speech_test.dart -d windows
+      - name: Сборка
+        run: flutter build windows --release
+      - name: Библиотеки Visual C++
+        shell: pwsh
+        run: |
+          $release = "build/windows/x64/runner/Release"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $studio = & $vswhere -latest -products * -property installationPath
+          $folder = Get-ChildItem "$studio\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory |
+            Sort-Object FullName |
+            Select-Object -Last 1
+          foreach ($name in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item (Join-Path $folder.FullName $name) $release -ErrorAction Stop
+          }
+      - name: Запуск готовой программы
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:APPDATA "com.nemokay\shilao"
+          if (Test-Path $data) {
+            Remove-Item $data -Recurse -Force
+          }
+          $app = Start-Process "build/windows/x64/runner/Release/shilao.exe" -PassThru
+          $progress = Join-Path $data "progress.db"
+          for ($second = 0; $second -lt 60 -and -not (Test-Path $progress); $second++) {
+            Start-Sleep -Seconds 1
+          }
+          Start-Sleep -Seconds 5
+          if ($app.HasExited) {
+            throw "Программа закрылась с кодом $($app.ExitCode)"
+          }
+          if (-not (Test-Path $progress)) {
+            throw "Программа не создала файл прогресса"
+          }
+          Get-ChildItem $data | Format-Table Name, Length
+          Stop-Process -Id $app.Id
+      - name: Архив
+        shell: pwsh
+        run: |
+          New-Item dist/Shilao -ItemType Directory -Force | Out-Null
+          Copy-Item build/windows/x64/runner/Release/* dist/Shilao -Recurse
+          Compress-Archive dist/Shilao dist/Shilao-windows.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Shilao-windows
+          path: dist/Shilao-windows.zip
+          if-no-files-found: error
+
+  macos:
+    name: Mac
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Проверка в настоящем окне
+        run: |
+          flutter test integration_test/app_test.dart -d macos
+          flutter test integration_test/speech_test.dart -d macos
+      - name: Сборка
+        run: flutter build macos --release
+      - name: Запуск готовой программы
+        run: |
+          app="build/macos/Build/Products/Release/Shilao.app"
+          codesign --verify --deep --strict "$app"
+          open -n "$app"
+          sleep 20
+          pgrep -x Shilao
+          pkill -x Shilao
+      - name: Архив
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/macos/Build/Products/Release/Shilao.app dist/Shilao-mac.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Shilao-mac
+          path: dist/Shilao-mac.zip
+          if-no-files-found: error
+
+  release:
+    name: Страница загрузки
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [checks, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*.zip
+          fail_on_unmatched_files: true
