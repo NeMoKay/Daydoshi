@@ -58,6 +58,15 @@ ENOUGH_TRIES = 7
 NEUTRAL_LENGTH = 0.65
 CHANGEABLE_TONES = {"不": "4", "一": "1"}
 ALL_VARIANTS_LIMIT = 2
+LINE_POINTS = 10
+HIGH_LEVEL = 6.5
+LOW_LEVEL = 5
+FLAT_RANGE = 2.5
+LEAST_RISE = 3
+LEAST_FALL = 2.5
+RISE_START = 8.5
+FALL_START = 8.5
+DIP_MIDDLE = 7
 
 
 def phones(syllable, tone):
@@ -150,12 +159,20 @@ def spoken_syllables(word):
     ]
 
 
-def syllable_spans(sound, count):
+def pitch_track(sound):
     pitch = sound.to_pitch_ac(
         time_step=0.005, pitch_floor=LOWEST_PITCH, pitch_ceiling=HIGHEST_PITCH
     )
     heights = pitch.selected_array["frequency"]
-    voiced = [time for time, height in zip(pitch.xs(), heights) if height > 0]
+    return [
+        (time, 12 * np.log2(height / MIDDLE_PITCH))
+        for time, height in zip(pitch.xs(), heights)
+        if height > 0
+    ]
+
+
+def syllable_spans(sound, count, track):
+    voiced = [time for time, _ in track]
     if len(voiced) < 10 * count:
         return None
     start, end = voiced[0], voiced[-1]
@@ -178,6 +195,37 @@ def syllable_spans(sound, count):
             return None
         spans.append((inside[0], inside[-1]))
     return spans
+
+
+def fits(tone, line):
+    if tone == "1":
+        level = min(np.median(line[2:5]), np.median(line[5:8]))
+        change = abs(np.median(line[6:9]) - np.median(line[1:4]))
+        return level >= HIGH_LEVEL and change < FLAT_RANGE
+    if tone == "2":
+        start = line[:6].min()
+        return start <= RISE_START and line[-3:].max() - start >= LEAST_RISE
+    if tone == "3":
+        return line.min() <= LOW_LEVEL and np.median(line[2:6]) <= DIP_MIDDLE
+    if tone == "4":
+        start = line[:6].max()
+        return start >= FALL_START and start - line[-4:].min() >= LEAST_FALL
+    return True
+
+
+def right_shapes(samples, rate, tones):
+    sound = parselmouth.Sound(np.asarray(samples, dtype=float), rate)
+    track = pitch_track(sound)
+    spans = syllable_spans(sound, len(tones), track)
+    if spans is None:
+        return 0
+    right = 0
+    for tone, (start, end) in zip(tones, spans):
+        inside = [point for point in track if start <= point[0] <= end]
+        times, heights = zip(*inside)
+        places = start + (end - start) * np.linspace(0.05, 0.95, LINE_POINTS)
+        right += bool(fits(tone, np.interp(places, times, heights)))
+    return right / len(tones)
 
 
 def tone_points(tones, index):
@@ -210,7 +258,7 @@ def light(samples, rate):
 
 def with_tones(samples, rate, tones):
     sound = parselmouth.Sound(np.asarray(samples, dtype=float), rate)
-    spans = syllable_spans(sound, len(tones))
+    spans = syllable_spans(sound, len(tones), pitch_track(sound))
     if spans is None:
         return None
     manipulation = call(
@@ -271,7 +319,9 @@ class Judge:
         if len(tones) == len(self.tones):
             triples = zip(tones, self.tones, self.dictionary_tones)
             same = sum(tone in right for tone, *right in triples) / len(tones)
-        return words + TONE_WEIGHT * same, heard, tones
+        shapes = right_shapes(sound, rate, self.tones)
+        total = words + TONE_WEIGHT * (same + shapes) / 2
+        return total, heard, tones, shapes
 
 
 def plain_syllable(word):
@@ -299,12 +349,12 @@ def improve(voice, judge, key, best):
         if fixed is not None:
             options.append((fixed, 0))
         for sound, bonus in options:
-            score, heard, tones = judge.score(sound, rate)
+            score, heard, tones, shapes = judge.score(sound, rate)
             if score + bonus > best[0]:
-                best = (score + bonus, sound, heard, tones)
+                best = (score + bonus, sound, heard, tones, shapes)
         if best[0] >= PERFECT:
             break
-        if tried >= ENOUGH_TRIES and best[0] >= TONE_WEIGHT:
+        if tried >= ENOUGH_TRIES and best[4] == 1 and best[0] >= TONE_WEIGHT:
             break
     return best
 
@@ -348,18 +398,20 @@ def main():
             if judge.tones == "5":
                 found = neutral_sound(voice, listener, word, word_key(index))
                 save(found[0], voice.sample_rate, target)
-                log.write(f"{word['no']}\t{word['hanzi']}\t5\t\t\t{found[1]}\t\t1\n")
+                row = [word["no"], word["hanzi"], 5, "", "", found[1], "", "", 1]
+                log.write("\t".join(str(value) for value in row) + "\n")
                 log.flush()
                 continue
             sound, rate = read_sound(options.source / f"{word['no']}.m4a")
-            before, heard, tones = judge.score(sound, rate)
-            best = (before + NATURAL_BONUS, None, heard, tones)
+            before, heard, tones, shapes = judge.score(sound, rate)
+            best = (before + NATURAL_BONUS, None, heard, tones, shapes)
             if before < PERFECT:
                 best = improve(voice, judge, word_key(index), best)
             if best[1] is not None:
                 save(best[1], voice.sample_rate, target)
             row = [word["no"], word["hanzi"], judge.tones, f"{before:.2f}"]
-            row += [f"{best[0]:.2f}", best[2], best[3], int(best[1] is not None)]
+            row += [f"{best[0]:.2f}", *best[2:4], f"{best[4]:.2f}"]
+            row.append(int(best[1] is not None))
             log.write("\t".join(str(value) for value in row) + "\n")
             log.flush()
 
