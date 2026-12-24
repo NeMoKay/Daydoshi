@@ -41,7 +41,8 @@ class SummaryScene extends StatelessWidget {
         return SeaScene(
           height: constraints.maxHeight,
           look: SeaLook.of(palette, StudyScope.of(context).now),
-          textWidth: _panelWidth + 56,
+          textWidth: _panelWidth + 44,
+          textShare: 0.62,
           words: words.take(5).toList(),
           onWord: (word) {
             showWordDialog(context, word);

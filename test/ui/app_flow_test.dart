@@ -36,6 +36,25 @@ void main() {
     await close(tester, app);
   });
 
+  for (final size in const [Size(940, 600), Size(1008, 640), Size(1144, 661)]) {
+    testWidgets('первый экран целиком виден в окне $size', (tester) async {
+      final app = await launch(tester, size: size, onboarded: false);
+      final sheet = tester.state<ScrollableState>(
+        find.ancestor(
+          of: find.text('Оформление'),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(sheet.position.maxScrollExtent, 0);
+      await tester.tap(find.text('Красно-чёрная'));
+      await tester.tap(find.text('Начать учиться'));
+      await tester.pumpAndSettle();
+      expect(app.storage.controller.settings.theme, AppTheme.daydoshi);
+      expect(find.text('Начать урок').hitTestable(), findsOneWidget);
+      await close(tester, app);
+    });
+  }
+
   testWidgets('урок проходится с клавиатуры и попадает в прогресс', (
     tester,
   ) async {

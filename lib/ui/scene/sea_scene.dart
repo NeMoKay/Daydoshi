@@ -15,10 +15,11 @@ class SeaGeometry {
   SeaGeometry(
     this.size, {
     required double textWidth,
+    double textShare = 0.5,
     double? boatShare,
     this.kites = const [],
   }) {
-    final left = min(textWidth, size.width * 0.5);
+    final left = min(textWidth, size.width * textShare);
     final room = size.width - left - 24;
     final width = min(room, _widestStage);
     stage = Rect.fromLTWH(left + (room - width) / 2, 0, width, size.height);
@@ -93,6 +94,7 @@ class SeaScene extends StatefulWidget {
     required this.look,
     required this.textWidth,
     required this.child,
+    this.textShare = 0.5,
     this.ground,
     this.boatShare,
     this.words = const [],
@@ -104,6 +106,7 @@ class SeaScene extends StatefulWidget {
   final Color? ground;
   final double? boatShare;
   final double textWidth;
+  final double textShare;
   final List<Word> words;
   final ValueChanged<Word>? onWord;
   final Widget child;
@@ -150,6 +153,7 @@ class _SeaSceneState extends State<SeaScene> {
           final geometry = SeaGeometry(
             size,
             textWidth: widget.textWidth,
+            textShare: widget.textShare,
             boatShare: widget.boatShare,
             kites: [for (final word in widget.words) WordKite.widthOf(word)],
           );

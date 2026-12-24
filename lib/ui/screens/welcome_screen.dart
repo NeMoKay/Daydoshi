@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/study_controller.dart';
@@ -21,10 +23,13 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
+  static const double _roomyHeight = 730;
+  static const double _twoLineTitleHeight = 718;
+  static const double _lowestHeight = 600;
+  static const List<String> _greeting = ['你好', '朋友', '学习', '中文', '茶'];
+
   int _knownLevel = 0;
   int _goal = 5;
-
-  static const List<String> _greeting = ['你好', '朋友', '学习', '中文', '茶'];
 
   void _start(StudyController controller) {
     controller.changeSettings((current) {
@@ -44,19 +49,32 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final controller = StudyScope.of(context);
     final settings = controller.settings;
+    final height = MediaQuery.sizeOf(context).height;
+    final room = (height - _lowestHeight) / (_roomyHeight - _lowestHeight);
+    final fit = room.clamp(0.0, 1.0);
+    final gap = SizedBox(height: lerpDouble(17, 26, fit));
     return Scaffold(
       body: SceneSheet(
         width: 520,
         words: [for (final hanzi in _greeting) ?controller.courseWord(hanzi)],
+        footer: SunButton(
+          label: 'Начать учиться',
+          onPressed: () {
+            _start(controller);
+          },
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Добро пожаловать в Shilao',
-              style: AppText.display(context, size: 38),
+              style: AppText.display(
+                context,
+                size: height < _twoLineTitleHeight ? 29 : 38,
+              ),
             ),
-            const SizedBox(height: 26),
+            gap,
             Text(
               'Какой уровень HSK уже пройден?',
               style: AppText.heading(context, size: 18),
@@ -76,7 +94,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 });
               },
             ),
-            const SizedBox(height: 26),
+            gap,
             Text(
               'Сколько новых слов учить в день?',
               style: AppText.heading(context, size: 18),
@@ -101,22 +119,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 26),
+            gap,
             Text('Оформление', style: AppText.heading(context, size: 18)),
             const SizedBox(height: 12),
             ThemePicker(
               selected: settings.theme,
+              height: lerpDouble(82, 132, fit)!,
               onSelect: (theme) {
                 controller.changeSettings((current) {
                   return current.copyWith(theme: theme);
                 });
-              },
-            ),
-            const SizedBox(height: 28),
-            SunButton(
-              label: 'Начать учиться',
-              onPressed: () {
-                _start(controller);
               },
             ),
           ],

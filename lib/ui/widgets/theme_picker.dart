@@ -12,10 +12,12 @@ class ThemePicker extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelect,
+    this.height = 132,
   });
 
   final AppTheme selected;
   final ValueChanged<AppTheme> onSelect;
+  final double height;
 
   String _title(AppTheme theme) {
     switch (theme) {
@@ -36,6 +38,7 @@ class ThemePicker extends StatelessWidget {
               title: _title(theme),
               preview: Palette.forTheme(theme),
               selected: theme == selected,
+              height: height,
               onPressed: () {
                 onSelect(theme);
               },
@@ -53,14 +56,14 @@ class _ThemeCard extends StatelessWidget {
     required this.title,
     required this.preview,
     required this.selected,
+    required this.height,
     required this.onPressed,
   });
-
-  static const double _height = 132;
 
   final String title;
   final Palette preview;
   final bool selected;
+  final double height;
   final VoidCallback onPressed;
 
   @override
@@ -81,7 +84,7 @@ class _ThemeCard extends StatelessWidget {
         radius: 26,
         selected: selected,
         child: SizedBox(
-          height: _height,
+          height: height,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -89,7 +92,7 @@ class _ThemeCard extends StatelessWidget {
                 child: TickerMode(
                   enabled: false,
                   child: SeaScene(
-                    height: _height,
+                    height: height,
                     look: SeaLook.of(preview, _noon),
                     textWidth: 0,
                     boatShare: 0.34,
