@@ -16,11 +16,18 @@ class SpeechAssets {
     return 'assets/audio/words/${word.id}.m4a';
   }
 
-  static String storyLine(Story story, int number) {
-    return 'assets/audio/stories/${story.id}_$number.m4a';
+  static String storyLine(StoryLine line) {
+    return _story(line.code);
+  }
+
+  static String _story(String code) {
+    return 'assets/audio/stories/$code.m4a';
   }
 
   static String example(WordExample example) {
+    if (example.storyLine.isNotEmpty) {
+      return _story(example.storyLine);
+    }
     return 'assets/audio/examples/${example.wordId}.m4a';
   }
 }
@@ -75,10 +82,20 @@ abstract interface class FileExchange {
   });
 }
 
+abstract interface class Translator {
+  Future<String?> translate(String chinese);
+}
+
 class AppServices {
-  const AppServices({required this.speaker, required this.files, this.coach});
+  const AppServices({
+    required this.speaker,
+    required this.files,
+    this.coach,
+    this.translator,
+  });
 
   final Speaker speaker;
   final FileExchange files;
   final PronunciationCoach? coach;
+  final Translator? translator;
 }

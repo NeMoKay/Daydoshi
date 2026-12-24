@@ -15,6 +15,7 @@ class AppIcons {
   static const IconData arrowLeft = IconData(0xe058, fontFamily: _light);
   static const IconData bookOpen = IconData(0xe0e6, fontFamily: _light);
   static const IconData cardsThree = IconData(0xee50, fontFamily: _light);
+  static const IconData caretDown = IconData(0xe136, fontFamily: _light);
   static const IconData caretRight = IconData(0xe13a, fontFamily: _light);
   static const IconData check = IconData(0xe182, fontFamily: _light);
   static const IconData checkBold = IconData(0xe182, fontFamily: _bold);

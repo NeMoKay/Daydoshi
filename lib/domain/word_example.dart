@@ -5,6 +5,7 @@ class WordExample {
     required this.pinyin,
     required this.translation,
     required this.parts,
+    this.storyLine = '',
   });
 
   final int wordId;
@@ -12,4 +13,5 @@ class WordExample {
   final String pinyin;
   final String translation;
   final List<String> parts;
+  final String storyLine;
 }

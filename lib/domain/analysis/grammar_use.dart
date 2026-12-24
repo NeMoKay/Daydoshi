@@ -10,6 +10,7 @@ class GrammarUse {
     required this.fragment,
     required this.reason,
     required this.otherwise,
+    required this.parts,
   });
 
   static final RegExp _slot = RegExp(r'\{(\w)\|([^}]*)\}');
@@ -27,6 +28,13 @@ class GrammarUse {
   final String fragment;
   final String reason;
   final String otherwise;
+  final List<SentencePart> parts;
+
+  bool uses(SentencePart part) {
+    return parts.any((used) {
+      return identical(used, part);
+    });
+  }
 
   static GrammarUse of(
     GrammarPoint point,
@@ -34,8 +42,28 @@ class GrammarUse {
     String description,
   ) {
     final pattern = point.patternIn(description)!;
-    final (start, end) = pattern.find(description)!;
     final roles = _rolesOf(parts);
+    final places = [
+      for (final place in pattern.findAll(description))
+        _wordsAt(place, parts, roles),
+    ];
+    final found = places.first;
+    final reason = grammarReasons[point.id]!;
+    final words = _WordPicker(parts, found);
+    return GrammarUse(
+      fragment: _short[point.id] ?? _fragmentOf(pattern, found),
+      reason: _fill(reason.here, words),
+      otherwise: _fill(reason.otherwise, words),
+      parts: [for (final place in places) ..._partsOf(point, pattern, place)],
+    );
+  }
+
+  static List<SentencePart> _wordsAt(
+    (int, int) place,
+    List<SentencePart> parts,
+    Map<SentencePart, String> roles,
+  ) {
+    final (start, end) = place;
     var last = end;
     while (last < parts.length &&
         last > start &&
@@ -43,16 +71,29 @@ class GrammarUse {
         _continues(roles, parts.sublist(start, last), parts[last])) {
       last += 1;
     }
-    final found = parts.sublist(start, last).where((part) {
+    return parts.sublist(start, last).where((part) {
       return !part.isPunctuation;
     }).toList();
-    final reason = grammarReasons[point.id]!;
-    final words = _WordPicker(parts, found);
-    return GrammarUse(
-      fragment: _short[point.id] ?? _fragmentOf(pattern, found),
-      reason: _fill(reason.here, words),
-      otherwise: _fill(reason.otherwise, words),
-    );
+  }
+
+  static List<SentencePart> _partsOf(
+    GrammarPoint point,
+    GrammarPattern pattern,
+    List<SentencePart> found,
+  ) {
+    final short = _short[point.id];
+    if (short != null) {
+      return found.where((part) {
+        return part.text == short;
+      }).toList();
+    }
+    if (pattern.isOpen) {
+      return [found.first];
+    }
+    if (pattern.isLong && found.length > 2) {
+      return [found.first, found.last];
+    }
+    return found;
   }
 
   static bool _continues(

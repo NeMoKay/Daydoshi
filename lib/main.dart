@@ -8,6 +8,7 @@ import 'app/services.dart';
 import 'app/study_controller.dart';
 import 'data/local_storage.dart';
 import 'platform/microphone_coach.dart';
+import 'platform/neural_translator.dart';
 import 'platform/sound_speaker.dart';
 import 'platform/system_files.dart';
 import 'ui/startup.dart';
@@ -18,7 +19,9 @@ const Map<String, String> bundledLicenses = {
   'Shilao Kai (LXGW WenKai)': 'assets/licenses/lxgw_wenkai.txt',
   'Phosphor Icons': 'assets/licenses/phosphor.txt',
   'Make Me a Hanzi (Arphic)': 'assets/licenses/arphic.txt',
-  'Kokoro, sherpa-onnx': 'assets/licenses/apache.txt',
+  'Kokoro, sherpa-onnx, OPUS-MT en-ru': 'assets/licenses/apache.txt',
+  'OPUS-MT zh-en (Helsinki-NLP)': 'assets/licenses/opus_mt.txt',
+  'ONNX Runtime (Microsoft)': 'assets/licenses/onnxruntime.txt',
 };
 
 Stream<LicenseEntry> loadBundledLicenses() async* {
@@ -40,6 +43,7 @@ Future<OpenedApp> openApp() async {
       speaker: SoundSpeaker(),
       files: const SystemFiles(),
       coach: MicrophoneCoach(folder: folder, assets: rootBundle),
+      translator: NeuralTranslator(assets: rootBundle),
     ),
   );
 }

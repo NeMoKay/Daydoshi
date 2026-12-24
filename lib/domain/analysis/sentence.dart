@@ -5,6 +5,7 @@ class Sentence {
     required this.number,
     required this.parts,
     this.translation = '',
+    this.isMachineTranslated = false,
     this.audio,
   });
 
@@ -24,6 +25,7 @@ class Sentence {
   };
 
   static final RegExp _notes = RegExp(r'\([^)]*\)');
+  static final RegExp _shortenings = RegExp(r'[а-яё-]+\.');
   static final RegExp _senses = RegExp('[;,:]');
   static const String _opening = '“‘(«';
   static const List<String> _attached = ['了', '着', '过'];
@@ -31,7 +33,18 @@ class Sentence {
   final int number;
   final List<SentencePart> parts;
   final String translation;
+  final bool isMachineTranslated;
   final String? audio;
+
+  Sentence withTranslation(String value) {
+    return Sentence(
+      number: number,
+      parts: parts,
+      translation: value,
+      isMachineTranslated: true,
+      audio: audio,
+    );
+  }
 
   String get chinese {
     return parts.map((part) {
@@ -64,10 +77,14 @@ class Sentence {
         buffer.write(_marks[part.text] ?? part.text);
         continue;
       }
+      final meaning = _literalAt(index);
+      if (meaning.isEmpty) {
+        continue;
+      }
       if (buffer.isNotEmpty) {
         buffer.write(' ');
       }
-      buffer.write(_literalAt(index));
+      buffer.write(meaning);
     }
     return buffer.toString();
   }
@@ -85,10 +102,10 @@ class Sentence {
         (parts[index - 1].isKind(WordKind.number) ||
             '这那哪几每'.contains(parts[index - 1].text));
     if (counts || part.text == '把' || part.isKind(WordKind.particle)) {
-      return '[${part.text}]';
+      return '';
     }
     final senses = part.gloss.replaceAll(_notes, '').split(_senses);
-    final first = senses.first.trim();
+    final first = senses.first.replaceAll(_shortenings, '').trim();
     return first.isEmpty ? '[${part.text}]' : first;
   }
 

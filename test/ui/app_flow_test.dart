@@ -1,4 +1,5 @@
 import 'package:shilao/app/opened_app.dart';
+import 'package:shilao/domain/basics.dart';
 import 'package:shilao/domain/study_event.dart';
 import 'package:shilao/domain/study_settings.dart';
 import 'package:shilao/ui/shilao_app.dart';
@@ -426,9 +427,14 @@ void main() {
     await tester.tap(find.text('слушать подряд'));
     await tester.pumpAndSettle();
     expect(app.services.speaker.played, hasLength(text.sentences.length));
-    await tester.tap(find.text('Новая история'));
-    await tester.pumpAndSettle();
-    expect(find.text('我 家 有 五 个 人。'), findsNothing);
+    final shown = <String>{text.code};
+    for (var press = 0; press < 5; press += 1) {
+      app.storage.clock.advance(const Duration(minutes: 1));
+      await tester.tap(find.text('Новая история'));
+      await tester.pumpAndSettle();
+      shown.add(app.storage.controller.openStory(list).code);
+    }
+    expect(shown, hasLength(6));
     await close(tester, app);
   });
 
@@ -441,9 +447,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(tip('Разобрать предложение 2'));
     await tester.pumpAndSettle();
-    expect(find.text('Разбор по словам'), findsOneWidget);
-    expect(find.text('爸爸'), findsOneWidget);
+    expect(find.text('Грамматика'), findsOneWidget);
+    expect(find.textContaining('Уточняет слово 爸爸'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Слово 我'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Уточняет слово 爸爸'), findsOneWidget);
+    expect(find.text('Грамматика'), findsNothing);
+    await tester.tap(tip('Вернуться к грамматике'));
+    await tester.pumpAndSettle();
+    expect(find.text('Грамматика'), findsOneWidget);
     await close(tester, app);
   });
 
@@ -458,16 +470,53 @@ void main() {
       '1. 我把钥匙忘在家里了。\nЯ забыл ключи дома.\n2. 他比我大两岁。',
     );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(find.text('Разбор по словам'), findsOneWidget);
-    expect(find.text('钥匙'), findsOneWidget);
+    expect(find.text('Я забыл ключи дома.'), findsWidgets);
+    await tester.tap(find.bySemanticsLabel('Слово 钥匙'));
+    await tester.pumpAndSettle();
     expect(find.text('прямое дополнение'), findsOneWidget);
     await tester.tap(find.text('他比我大两岁。'));
     await tester.pumpAndSettle();
+    expect(app.services.translator.asked, ['他比我大两岁。']);
+    expect(find.text('Перевод: 他比我大两岁。'), findsWidgets);
+    await tester.tap(find.bySemanticsLabel('Слово 比'));
+    await tester.pumpAndSettle();
+    expect(find.text('Правило с этим словом'), findsOneWidget);
     expect(find.textContaining('кого сравнивают'), findsOneWidget);
     await openTab(tester, HomeTab.search);
     expect(find.textContaining('Разобрать'), findsNothing);
     await openTab(tester, HomeTab.analysis);
-    expect(find.text('钥匙'), findsOneWidget);
+    expect(find.bySemanticsLabel('Слово 钥匙'), findsOneWidget);
+    await close(tester, app);
+  });
+
+  testWidgets('справочник открывает основы, грамматику и пиньинь', (
+    tester,
+  ) async {
+    final app = await launch(tester);
+    final speaker = app.services.speaker;
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel(RegExp('^Основы,')));
+    expect(find.text('Что мы учим'), findsOneWidget);
+    for (final lesson in basicsLessons.skip(1)) {
+      await press(tester, find.text(lesson.title).first);
+    }
+    await press(tester, find.bySemanticsLabel('Послушать 茶'));
+    expect(speaker.played, hasLength(1));
+    await tester.tap(tip('Назад'));
+    await tester.pumpAndSettle();
+    await press(tester, find.bySemanticsLabel(RegExp('^Грамматика,')));
+    await tester.enterText(find.byType(TextField), '把');
+    await tester.pumpAndSettle();
+    await press(tester, find.text('把: что сделали с предметом'));
+    await press(tester, find.byType(SoundButton).first);
+    expect(speaker.played, hasLength(2));
+    await tester.tap(tip('Назад'));
+    await tester.pumpAndSettle();
+    await press(tester, find.bySemanticsLabel(RegExp('^Пиньинь,')));
+    await press(tester, find.bySemanticsLabel('bā, 八'));
+    await press(tester, find.bySemanticsLabel('Начало zh'));
+    await press(tester, find.bySemanticsLabel(RegExp('^zhōng, ')));
+    expect(speaker.played, hasLength(4));
     await close(tester, app);
   });
 
@@ -483,7 +532,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(tip('Разобрать предложение 2'));
     await tester.pumpAndSettle();
-    final sound = find.byType(SoundButton).at(1);
+    final sound = find.byType(SoundButton).first;
     final place = tester.getCenter(sound);
     for (var count = 1; count < 20; count += 1) {
       await tester.tapAt(place);
@@ -583,7 +632,10 @@ void main() {
             '虽然今天下雨，但是我们还是决定坐地铁去图书馆学习。',
           );
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
-          expect(find.text('Разбор по словам'), findsOneWidget);
+          expect(find.text('Грамматика'), findsOneWidget);
+          await tester.tap(find.bySemanticsLabel('Слово 图书馆'));
+          await tester.pumpAndSettle();
+          expect(tip('Вернуться к грамматике'), findsOneWidget);
         }
         if (tab == HomeTab.progress) {
           await tester.tap(find.text('статистика'));

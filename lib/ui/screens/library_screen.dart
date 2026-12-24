@@ -4,11 +4,15 @@ import '../../app/study_controller.dart';
 import '../../domain/word_list.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
+import '../widgets/folder_card.dart';
 import '../widgets/level_folders.dart';
 import '../widgets/list_actions.dart';
 import '../widgets/rounded_field.dart';
 import '../widgets/section_title.dart';
 import '../widgets/word_list_card.dart';
+import 'basics_screen.dart';
+import 'grammar_screen.dart';
+import 'pinyin_screen.dart';
 import 'word_list_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -66,6 +70,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (query.isEmpty) ...[
           const SectionTitle('Коллекции'),
           const LevelFolders(),
+          const SectionTitle('Справочник'),
+          FolderGrid(folders: _reference(context)),
           const SectionTitle('Мои списки'),
           WordListGrid(
             first: AddListCard(label: 'Новый список', onPressed: _create),
@@ -75,6 +81,45 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ..._results(context, _matching(controller, query)),
       ],
     );
+  }
+
+  void _open(Widget screen) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) {
+          return screen;
+        },
+      ),
+    );
+  }
+
+  List<FolderCard> _reference(BuildContext context) {
+    return [
+      FolderCard(
+        sheet: '一  二  三',
+        title: 'Основы',
+        description: 'тоны, звуки, черты, числа',
+        onPressed: () {
+          _open(const BasicsScreen());
+        },
+      ),
+      FolderCard(
+        sheet: '把  被  比',
+        title: 'Грамматика',
+        description: 'правила с примерами',
+        onPressed: () {
+          _open(const GrammarScreen());
+        },
+      ),
+      FolderCard(
+        sheet: 'bā  bá  bǎ  bà',
+        title: 'Пиньинь',
+        description: 'все слоги по тонам',
+        onPressed: () {
+          _open(const PinyinScreen());
+        },
+      ),
+    ];
   }
 
   List<Widget> _results(BuildContext context, List<WordList> lists) {

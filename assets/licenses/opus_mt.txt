@@ -1,0 +1,9 @@
+OPUS-MT, model opus-mt-zh-en
+Authors: Language Technology Research Group at the University of Helsinki (Helsinki-NLP)
+Source: https://huggingface.co/Helsinki-NLP/opus-mt-zh-en
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: the weights were converted to the ONNX format and quantized to 8 bits, the dictionary was saved as plain text.
+
+Jörg Tiedemann, Santhosh Thottingal. OPUS-MT: Building open translation services for the World. Proceedings of the 22nd Annual Conference of the European Association for Machine Translation, 2020.

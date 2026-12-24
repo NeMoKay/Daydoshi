@@ -13,8 +13,10 @@
 - Озвучка всех слов и примеров.
 - Проверка произношения через микрофон: отдельно звук и отдельно тон каждого слога, с рисунком нужного и услышанного тона.
 - Свои списки: из поиска, вставкой текста или из файла.
-- Истории со словами любого списка: 93 готовых текста, у каждого озвучка. Перевод, пиньинь и пробелы между словами включаются отдельно.
-- Разбор предложения: у каждого слова часть речи, роль и объяснение, дальше порядок слов и конструкции с примерами. Разобрать можно и свой текст, если вставить его на вкладке «разбор».
+- Истории со словами любого списка. Кнопка «Новая история» каждый раз собирает другой текст: всего их 1828, все с озвучкой. Перевод, пиньинь и пробелы между словами включаются отдельно.
+- Разбор предложения: нажимаешь на слово и видишь только его чтение, роль и правило. Пока ничего не нажато, показана грамматика всей фразы. Разобрать можно и свой текст на вкладке «разбор».
+- Перевод вставленного текста на русский без интернета.
+- Справочник: 13 коротких уроков об основах, 81 правило грамматики с примерами и таблица пиньиня со звуком.
 - Прописи в PDF.
 - Словарь на 97 тысяч статей: поиск по иероглифам, пиньиню и русскому переводу.
 - Цель на день, прогресс по уровням, статистика.
@@ -24,14 +26,15 @@
 Что стоит знать о содержимом:
 
 - Короткие переводы слов и русские переводы примеров составила нейросеть. Переводы слов сверены с Большим китайско-русским словарём. Человек их не проверял.
-- Истории и их переводы тоже написала нейросеть.
-- Разбор предложений работает по правилам, без нейросети, и в сложных фразах ошибается. Для своего текста без перевода показан только дословный.
+- Истории, их переводы и уроки справочника тоже написала нейросеть. Сами истории приложение собирает из готовых отрывков, а не сочиняет на ходу.
+- Разбор предложений работает по правилам, без нейросети, и в сложных фразах ошибается.
+- Вставленный текст переводит небольшая нейросеть на самом компьютере, сначала на английский, потом на русский. Общий смысл обычно верный, но ошибки бывают.
 - Голос синтезированный, а не диктор. Тон каждого слова проверен по высоте голоса, почти все неверные исправлены. Тоны внутри примеров и историй так не проверялись.
 - Оценка произношения приблизительная: это помощник, а не экзаменатор.
 
 ## Как поставить
 
-Готовых архивов пока нет: они появятся после первой сборки на GitHub.
+Архивы собирает GitHub: они лежат в разделе [Releases](https://github.com/NeMoKay/Daydoshi/releases).
 
 **Windows 10 или 11.** Распаковать `Shilao-windows.zip` и запустить `shilao.exe`. Программа не подписана, поэтому при первом запуске Windows может показать синее окно: «Подробнее» → «Выполнить в любом случае».
 
@@ -62,6 +65,10 @@ flutter build web --release --no-web-resources-cdn -t lib/preview/web_preview.da
 python3 -m http.server 8123 --bind 127.0.0.1 --directory build/web
 ```
 
+Чтобы в браузере работал и перевод, положи в `build/web/ort` файлы `ort.wasm.min.mjs`, `ort-wasm-simd-threaded.mjs` и `ort-wasm-simd-threaded.wasm` из пакета [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web) 1.31.1.
+
+При сборке под Mac скрипт `hook/build.dart` один раз скачивает библиотеку ONNX Runtime с GitHub. На Windows она уже есть внутри sherpa-onnx.
+
 Снимки всех экранов в двух темах сохраняются в `build/screenshots`:
 
 ```bash
@@ -77,7 +84,8 @@ flutter test tool/screenshots/screens_test.dart
 | `lib/documents` | Прописи в PDF |
 | `lib/ui` | Экраны и темы |
 | `lib/preview` | Запуск в браузере для просмотра, без микрофона |
-| `tool/content` | Переводы, темы, истории, сборка базы, озвучки, шрифтов и иконки |
+| `hook` | Библиотека для перевода при сборке |
+| `tool/content` | Переводы, темы, истории, сборка базы, озвучки, переводчика, шрифтов и иконки |
 
 База, озвучка и шрифт собираются так (исходники скачиваются отдельно):
 
@@ -88,6 +96,7 @@ python3 tool/content/fix_tones.py --hsk hsk3_words.json --voice kokoro-multi-lan
 python3 tool/content/build_stories.py --hsk hsk3_words.json --work-dir build --database assets/data/content.db.gz
 gunzip -c assets/data/content.db.gz > content.db
 python3 tool/content/build_story_audio.py --hsk hsk3_words.json --database content.db --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio/stories
+python3 tool/content/build_translator.py --models opus-mt --output assets/translation
 python3 tool/content/build_text_font.py --source Geologica.ttf --output assets/fonts
 ```
 
@@ -99,6 +108,8 @@ python3 tool/content/build_text_font.py --source Geologica.ttf --output assets/f
 - [Make Me a Hanzi](https://github.com/skishore/makemeahanzi): порядок и форма черт, Arphic Public License.
 - [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh): голос озвучки, Apache 2.0.
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) и модель Zipformer: проверка произношения, Apache 2.0.
+- Переводчик: [opus-mt-zh-en](https://huggingface.co/Helsinki-NLP/opus-mt-zh-en), CC BY 4.0, и [opus-mt-en-ru](https://huggingface.co/Helsinki-NLP/opus-mt-en-ru), Apache 2.0, авторы Helsinki-NLP. Взяты версии в формате ONNX, сжатые до 8 бит.
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) от Microsoft: запуск переводчика, MIT.
 - Шрифты [Geologica](https://github.com/googlefonts/geologica), [Unbounded](https://github.com/googlefonts/unbounded) и [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) по лицензии OFL 1.1. К первому добавлены буквы пиньиня, последний сокращён, поэтому они называются Shilao Sans и Shilao Kai.
 - Значки [Phosphor Icons](https://phosphoricons.com), MIT.
 

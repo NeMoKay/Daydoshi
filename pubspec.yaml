@@ -1,17 +1,21 @@
 name: shilao
 description: "Китайские слова и иероглифы: карточки, повторения и словарь без интернета."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.0
 
 dependencies:
   audioplayers: ^6.8.1
+  code_assets: ^2.2.0
+  crypto: ^3.0.8
+  ffi: ^2.2.0
   file_selector: ^1.1.0
   flutter:
     sdk: flutter
   fsrs: ^2.0.1
+  hooks: ^2.2.0
   material_ui: ^1.1.0
   path: ^1.9.0
   path_provider: ^2.1.7
@@ -37,6 +41,8 @@ flutter:
     - assets/audio/examples/
     - assets/audio/stories/
     - assets/speech/
+    - assets/translation/zh_en/
+    - assets/translation/en_ru/
     - assets/licenses/
   fonts:
     - family: ShilaoSans

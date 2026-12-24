@@ -177,6 +177,17 @@ void main() {
     expect(grammarReasons, hasLength(grammarPoints.length));
   });
 
+  test('правило отмечено везде, где оно встретилось', () {
+    final sentence = read('我的猫会说法语，但是它只会说“喵”！');
+    final note = texts.guide.grammarNotes(sentence).firstWhere((note) {
+      return note.point.title.startsWith('会');
+    });
+    final marked = sentence.parts.where(note.use.uses).map((part) {
+      return part.text;
+    });
+    expect(marked, ['会', '说', '会', '说']);
+  });
+
   test('у каждого слова есть объяснение, у конструкций примеры', () {
     for (final text in texts.textsFor(storage.controller.levelList(1))) {
       for (final sentence in text.sentences) {

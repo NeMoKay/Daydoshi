@@ -38,11 +38,8 @@ class SentenceGuide {
   SentenceGuide({
     required this._analyzer,
     required Iterable<WordExample> examples,
-  }) : _examples = examples.toList() {
-    _examples.sort((left, right) {
-      return left.chinese.length.compareTo(right.chinese.length);
-    });
-  }
+    required this._moreExamples,
+  }) : _examples = _shortFirst(examples);
 
   static const int pointLimit = 6;
   static const int examplesPerPoint = 3;
@@ -51,7 +48,9 @@ class SentenceGuide {
 
   final TextAnalyzer _analyzer;
   final List<WordExample> _examples;
-  final Map<int, String> _descriptions = {};
+  final Iterable<WordExample> Function() _moreExamples;
+  late final List<WordExample> _spare = _shortFirst(_moreExamples());
+  final Map<WordExample, String> _descriptions = {};
   final Map<String, List<WordExample>> _found = {};
 
   List<WordNote> wordNotes(Sentence sentence) {
@@ -104,28 +103,38 @@ class SentenceGuide {
     ];
   }
 
+  List<WordExample> examplesOf(GrammarPoint point) {
+    return _examplesOf(point).take(examplesPerPoint).toList();
+  }
+
   List<WordExample> _examplesOf(GrammarPoint point) {
     return _found.putIfAbsent(point.id, () {
-      final result = <WordExample>[];
-      for (var index = 0; index < _examples.length; index += 1) {
-        if (result.length > examplesPerPoint) {
-          break;
-        }
-        final example = _examples[index];
-        final short = example.chinese.length < _shortestExample;
-        if (!short && point.fits(_describe(index))) {
-          result.add(example);
-        }
-      }
-      return result;
+      final found = _search(point, _examples);
+      return found.isEmpty ? _search(point, _spare) : found;
     });
   }
 
-  String _describe(int index) {
-    return _descriptions.putIfAbsent(index, () {
+  List<WordExample> _search(GrammarPoint point, List<WordExample> examples) {
+    return examples
+        .where((example) {
+          return example.chinese.length >= _shortestExample &&
+              point.fits(_describe(example));
+        })
+        .take(examplesPerPoint + 1)
+        .toList();
+  }
+
+  String _describe(WordExample example) {
+    return _descriptions.putIfAbsent(example, () {
       return GrammarPattern.describe(
-        _analyzer.analyze(_examples[index].chinese, usesDictionary: false),
+        _analyzer.analyze(example.chinese, usesDictionary: false),
       );
+    });
+  }
+
+  static List<WordExample> _shortFirst(Iterable<WordExample> examples) {
+    return examples.toList()..sort((left, right) {
+      return left.chinese.length.compareTo(right.chinese.length);
     });
   }
 }

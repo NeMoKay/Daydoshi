@@ -69,11 +69,7 @@ Future<void> showToneGuide(BuildContext context) {
         title: 'Тоны',
         width: 540,
         children: [
-          SettingBlock(
-            children: [
-              for (final lesson in ToneLesson.all) _ToneRow(lesson: lesson),
-            ],
-          ),
+          const SettingBlock(children: [ToneRows()]),
           DialogButton(
             label: 'Понятно',
             primary: true,
@@ -85,6 +81,18 @@ Future<void> showToneGuide(BuildContext context) {
       );
     },
   );
+}
+
+class ToneRows extends StatelessWidget {
+  const ToneRows({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [for (final lesson in ToneLesson.all) _ToneRow(lesson: lesson)],
+    );
+  }
 }
 
 class _ToneRow extends StatelessWidget {

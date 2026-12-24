@@ -68,7 +68,7 @@ class SentenceBlock extends StatelessWidget {
                   Text(
                     translated
                         ? sentence.translation
-                        : 'Дословно: ${sentence.literal}',
+                        : 'По словам: ${sentence.literal}',
                     style: translated
                         ? AppText.body(context)
                         : AppText.muted(context),

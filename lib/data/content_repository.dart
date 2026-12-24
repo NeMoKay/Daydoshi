@@ -77,20 +77,50 @@ class ContentRepository {
         titleTranslation: row['title_translation'] as String,
         level: row['level'] as int,
         lines: [],
+        variants: [],
       );
     }
-    final rows = _database.select(
+    final lines = _database.select(
       'SELECT * FROM story_lines ORDER BY story_id, position',
     );
-    for (final row in rows) {
+    for (final row in lines) {
       stories[row['story_id']]!.lines.add(
-        StoryLine(
-          chinese: row['chinese'] as String,
-          translation: row['translation'] as String,
+        _storyLine(row, '${row['story_id']}'),
+      );
+    }
+    final variants = _database.select(
+      'SELECT * FROM story_variants ORDER BY story_id, number',
+    );
+    for (final row in variants) {
+      stories[row['story_id']]!.variants.add(
+        StoryVariant(
+          number: row['number'] as int,
+          firstLine: row['first_line'] as int,
+          lastLine: row['last_line'] as int,
+          title: row['title'] as String,
+          titleTranslation: row['title_translation'] as String,
+          lines: [],
         ),
       );
     }
+    final passages = _database.select(
+      'SELECT * FROM story_variant_lines ORDER BY story_id, number, position',
+    );
+    for (final row in passages) {
+      final number = row['number'] as int;
+      stories[row['story_id']]!.variants[number - 1].lines.add(
+        _storyLine(row, '${row['story_id']}_v$number'),
+      );
+    }
     return stories.values.toList();
+  }
+
+  static StoryLine _storyLine(Row row, String place) {
+    return StoryLine(
+      code: '${place}_${row['position']}',
+      chinese: row['chinese'] as String,
+      translation: row['translation'] as String,
+    );
   }
 
   Set<String> loadStrokeCharacters() {

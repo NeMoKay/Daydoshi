@@ -12,6 +12,19 @@ void main() {
     );
   });
 
+  test('кавычки и знаки в конце не теряются', () {
+    String read(String text) {
+      return PastedText.parse(text).single.chinese;
+    }
+
+    expect(read('它只会说"喵"！'), '它只会说“喵”！');
+    expect(read('他说:"你好!"'), '他说：“你好！”');
+    expect(read('他说«好»'), '他说“好”');
+    final note = PastedText.parse('我去学校。"Я иду в школу."').single;
+    expect(note.chinese, '我去学校。');
+    expect(note.translation, contains('Я иду в школу.'));
+  });
+
   test('пиньинь пропускается, перевод достаётся своему предложению', () {
     final sentences = PastedText.parse(
       '1. 我喜欢喝茶。\nWǒ xǐhuan hē chá.\nЯ люблю пить чай.\n\n'

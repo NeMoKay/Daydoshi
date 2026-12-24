@@ -20,6 +20,8 @@ class PastedText {
     r'^(?:перевод|китайский|текст|иероглифы|предложение)\s*[:：]\s*',
     caseSensitive: false,
   );
+  static final RegExp _closing = RegExp(r'^[。！？.!?…”’」』）»]*');
+  static final RegExp _closingQuoted = RegExp(r'^[。！？.!?…]*"?[。！？.!?…”’」』）»]*');
   static final RegExp _sideNote = RegExp(r'[(（][^()（）\u3400-\u9fff]*[)）]');
   static final RegExp _sentence = RegExp(r'[^。！？…]+(?:[。！？…]+[”’」』）]*)?');
   static final RegExp _russianSentence = RegExp(r'[^.!?…]+[.!?…]*[»"]*');
@@ -33,6 +35,8 @@ class PastedText {
     '!': '！',
     ';': '；',
     ':': '：',
+    '«': '“',
+    '»': '”',
   };
 
   static bool hasChinese(String text) {
@@ -53,8 +57,10 @@ class PastedText {
       if (hasChinese(line)) {
         final end = line.lastIndexOf(_chinese) + 1;
         final tail = line.substring(end);
-        final closing = RegExp(r'^[。！？.!?…”’」』）]*').stringMatch(tail) ?? '';
-        final sentences = _splitChinese(line.substring(0, end) + closing);
+        final body = line.substring(0, end);
+        final quoted = '"'.allMatches(body).length.isOdd;
+        final closing = (quoted ? _closingQuoted : _closing).stringMatch(tail)!;
+        final sentences = _splitChinese(body + closing);
         lastLine = [
           for (var index = 0; index < sentences.length; index += 1)
             chinese.length + index,
@@ -117,8 +123,13 @@ class PastedText {
 
   static List<String> _splitChinese(String line) {
     final buffer = StringBuffer();
+    var quoted = false;
     for (final sign in line.replaceAll(_sideNote, '').split('')) {
-      final fixed = _punctuation[sign] ?? sign;
+      var fixed = _punctuation[sign] ?? sign;
+      if (sign == '"') {
+        fixed = quoted ? '”' : '“';
+        quoted = !quoted;
+      }
       if (_signs.hasMatch(fixed)) {
         buffer.write(fixed);
       }

@@ -2,6 +2,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import math
 import re
 import sqlite3
 from pathlib import Path
@@ -62,6 +63,8 @@ PHRASE_KINDS = {
     "十字路口": "n",
 }
 SCHEMA = """
+DROP TABLE IF EXISTS story_variant_lines;
+DROP TABLE IF EXISTS story_variants;
 DROP TABLE IF EXISTS story_lines;
 DROP TABLE IF EXISTS stories;
 DROP TABLE IF EXISTS extra_words;
@@ -78,6 +81,23 @@ CREATE TABLE story_lines(
     chinese TEXT NOT NULL,
     translation TEXT NOT NULL,
     PRIMARY KEY(story_id, position)
+) WITHOUT ROWID;
+CREATE TABLE story_variants(
+    story_id INTEGER NOT NULL REFERENCES stories(id),
+    number INTEGER NOT NULL,
+    first_line INTEGER NOT NULL,
+    last_line INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    title_translation TEXT NOT NULL,
+    PRIMARY KEY(story_id, number)
+) WITHOUT ROWID;
+CREATE TABLE story_variant_lines(
+    story_id INTEGER NOT NULL REFERENCES stories(id),
+    number INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    chinese TEXT NOT NULL,
+    translation TEXT NOT NULL,
+    PRIMARY KEY(story_id, number, position)
 ) WITHOUT ROWID;
 CREATE TABLE extra_words(
     hanzi TEXT PRIMARY KEY,
@@ -126,6 +146,44 @@ def read_stories(folder):
                 raise ValueError(f"{path.name}:{number}: нужны фраза и перевод")
             stories[-1][3].append(parts)
     return stories
+
+
+def read_variants(folder):
+    variants = {}
+    for path in sorted(folder.glob("variants-hsk*.txt")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            place = f"{path.name}:{number}"
+            if not line.strip():
+                continue
+            if line.startswith("# "):
+                name = line[2:].strip()
+                if name in variants:
+                    raise ValueError(f"{place}: список повторяется")
+                variants[name] = []
+                continue
+            parts = [part.strip() for part in line.lstrip("= ").split(" | ")]
+            if line.startswith("="):
+                borders = [int(border) for border in parts[0].split("-")]
+                if len(parts) not in (1, 3):
+                    raise ValueError(f"{place}: нужны строки или строки и название")
+                variants[name].append((borders[0], borders[-1], parts[1:], []))
+                continue
+            if len(parts) != 2 or not all(parts):
+                raise ValueError(f"{place}: нужны фраза и перевод")
+            variants[name][-1][3].append(parts)
+    return variants
+
+
+def check_variants(list_id, length, variants):
+    ranges = sorted({(first, last) for first, last, _, _ in variants})
+    previous = 0
+    for first, last in ranges:
+        if first <= previous or last < first or last > length:
+            raise ValueError(f"{list_id}: строки {first}-{last} не подходят")
+        previous = last
+    for first, last, _, lines in variants:
+        if not lines:
+            raise ValueError(f"{list_id}: пустая замена строк {first}-{last}")
 
 
 def read_glossary(path):
@@ -178,7 +236,11 @@ def main():
     named = [story[0] for story in stories]
     if sorted(named) != sorted(lists):
         raise ValueError(f"Списки не совпали: {set(named) ^ lists}")
+    variants = read_variants(folder)
+    if set(variants) - lists:
+        raise ValueError(f"Лишние списки: {set(variants) - lists}")
     count = 0
+    versions = 0
     for identifier, (list_id, title, translation, lines) in enumerate(stories, 1):
         level = int(list_id[3])
         db.execute(
@@ -191,6 +253,22 @@ def main():
                 "INSERT INTO story_lines VALUES(?, ?, ?, ?)",
                 (identifier, position, chinese, meaning),
             )
+        options_here = variants.get(list_id, [])
+        check_variants(list_id, len(lines), options_here)
+        choices = {}
+        for number, (first, last, names, passage) in enumerate(options_here, 1):
+            choices[first] = choices.get(first, 1) + 1
+            db.execute(
+                "INSERT INTO story_variants VALUES(?, ?, ?, ?, ?, ?)",
+                (identifier, number, first, last, *(names or ("", ""))),
+            )
+            for position, (chinese, meaning) in enumerate(passage, 1):
+                count += 1
+                db.execute(
+                    "INSERT INTO story_variant_lines VALUES(?, ?, ?, ?, ?)",
+                    (identifier, number, position, chinese, meaning),
+                )
+        versions += math.prod(choices.values())
     db.commit()
     db.execute("VACUUM")
     db.close()
@@ -199,7 +277,7 @@ def main():
     options.database.write_bytes(packed)
     version = hashlib.sha256(packed).hexdigest()[:12]
     options.database.with_name("content_version.txt").write_text(version + "\n")
-    print(f"Рассказов: {len(stories)}, предложений: {count}")
+    print(f"Рассказов: {len(stories)}, вариантов: {versions}, предложений: {count}")
 
 
 if __name__ == "__main__":

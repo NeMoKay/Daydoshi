@@ -14,6 +14,7 @@ import '../data/progress_repository.dart';
 import '../platform/sound_speaker.dart';
 import '../platform/system_files.dart';
 import '../ui/startup.dart';
+import 'web_translator.dart';
 
 const String contentAsset = 'assets/data/content.db.gz';
 const String contentPath = '/content.db';
@@ -48,7 +49,11 @@ Future<OpenedApp> openInBrowser() async {
       ),
       progress: ProgressRepository(sqlite.open(progressPath)),
     ),
-    services: AppServices(speaker: SoundSpeaker(), files: const SystemFiles()),
+    services: AppServices(
+      speaker: SoundSpeaker(),
+      files: const SystemFiles(),
+      translator: WebTranslator(assets: rootBundle),
+    ),
   );
 }
 

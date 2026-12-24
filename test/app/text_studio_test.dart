@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shilao/app/services.dart';
 import 'package:shilao/domain/analysis/study_prompts.dart';
+import 'package:shilao/domain/story.dart';
 import 'package:shilao/domain/word.dart';
 import 'package:shilao/domain/word_list.dart';
 
@@ -41,12 +43,57 @@ void main() {
   });
 
   test('озвучены все предложения всех историй', () {
-    for (final story in storage.storage.content.loadStories()) {
-      for (var number = 1; number <= story.lines.length; number += 1) {
-        final path = 'assets/audio/stories/${story.id}_$number.m4a';
-        expect(File(path).existsSync(), isTrue, reason: path);
+    final expected = {
+      for (final story in storage.storage.content.loadStories())
+        for (final line in story.allLines) SpeechAssets.storyLine(line),
+    };
+    final recorded = {
+      for (final file in Directory('assets/audio/stories').listSync())
+        file.path,
+    };
+    expect(recorded, expected);
+  });
+
+  test('новая история каждый раз другая и целиком с переводом', () {
+    final controller = storage.controller;
+    for (final level in [1, 2, 3, 4]) {
+      final list = controller.topicLists(level).last;
+      var text = controller.openStory(list);
+      final codes = {text.code};
+      for (var number = 0; number < 30; number += 1) {
+        storage.clock.advance(const Duration(minutes: 1));
+        text = controller.writeStory(list, after: text);
+        expect(codes.add(text.code), isTrue, reason: text.code);
+        expect(text.listWords, greaterThan(0));
+        for (final sentence in text.sentences) {
+          expect(sentence.translation, matches('[а-яё]'));
+        }
       }
+      expect(controller.openStory(list).code, text.code);
     }
+  });
+
+  test('варианты истории встают на свои места', () {
+    for (final story in storage.storage.content.loadStories()) {
+      final variants = [
+        for (final options in story.choices.values) options.last,
+      ];
+      final version = StoryVersion(story, variants.reversed.toList());
+      final replaced = variants.fold(0, (count, variant) {
+        return count + variant.lastLine - variant.firstLine + 1;
+      });
+      final added = variants.fold(0, (count, variant) {
+        return count + variant.lines.length;
+      });
+      expect(version.lines.length, story.lines.length - replaced + added);
+      expect(StoryVersion.parse(version.code, [story])!.code, version.code);
+    }
+  });
+
+  test('знакомое предложение получает готовый перевод', () {
+    final texts = storage.controller.texts;
+    expect(texts.readPasted('我家有五个人！').single.translation, isNotEmpty);
+    expect(texts.readPasted('我的猫会说法语。').single.translation, isEmpty);
   });
 
   test('свой список получает истории своего уровня', () {

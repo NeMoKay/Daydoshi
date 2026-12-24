@@ -122,6 +122,28 @@ class StudyController extends ChangeNotifier {
     ];
   }
 
+  ReadingText openStory(WordList list) {
+    final last = _progress.lastStoryOf(list.id);
+    final saved = last == null ? null : texts.restoreText(list, last);
+    return _remember(list, saved ?? texts.textsFor(list).first);
+  }
+
+  ReadingText writeStory(WordList list, {required ReadingText after}) {
+    return _remember(
+      list,
+      texts.writeStory(
+        list,
+        read: _progress.loadReadStories(),
+        current: after.code,
+      ),
+    );
+  }
+
+  ReadingText _remember(WordList list, ReadingText text) {
+    _progress.saveReadStory(list.id, text.code, _clock());
+    return text;
+  }
+
   StudySettings get settings {
     return _settings;
   }
@@ -546,6 +568,25 @@ class StudyController extends ChangeNotifier {
     return [
       for (final character in word.characters) ?_content.loadStrokes(character),
     ];
+  }
+
+  CharacterStrokes? strokesFor(String character) {
+    return _content.loadStrokes(character);
+  }
+
+  Iterable<Word> get courseWords {
+    return _words.where((word) {
+      return !word.isOwn;
+    });
+  }
+
+  Word? courseWord(String hanzi) {
+    for (final word in courseWords) {
+      if (word.hanzi == hanzi) {
+        return word;
+      }
+    }
+    return null;
   }
 
   List<WordExample> examplesFor(Word word) {

@@ -51,6 +51,14 @@ class ProgressRepository {
         PRIMARY KEY(list_id, word_id)
       ) WITHOUT ROWID;
     ''',
+    '''
+      CREATE TABLE read_stories(
+        list_id TEXT NOT NULL,
+        code TEXT NOT NULL,
+        read_at INTEGER NOT NULL,
+        PRIMARY KEY(list_id, code)
+      ) WITHOUT ROWID;
+    ''',
   ];
 
   static int get schemaVersion {
@@ -192,6 +200,28 @@ class ProgressRepository {
   void removeFavouriteList(String listId) {
     _database.execute('DELETE FROM favourite_lists WHERE list_id = ?', [
       listId,
+    ]);
+  }
+
+  Set<String> loadReadStories() {
+    final rows = _database.select('SELECT DISTINCT code FROM read_stories');
+    return {for (final row in rows) row['code'] as String};
+  }
+
+  String? lastStoryOf(String listId) {
+    final rows = _database.select(
+      'SELECT code FROM read_stories WHERE list_id = ? '
+      'ORDER BY read_at DESC LIMIT 1',
+      [listId],
+    );
+    return rows.isEmpty ? null : rows.first['code'] as String;
+  }
+
+  void saveReadStory(String listId, String code, DateTime moment) {
+    _database.execute('INSERT OR REPLACE INTO read_stories VALUES(?, ?, ?)', [
+      listId,
+      code,
+      moment.millisecondsSinceEpoch,
     ]);
   }
 

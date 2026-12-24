@@ -39,23 +39,23 @@ class StoryScreen extends StatefulWidget {
 }
 
 class _StoryScreenState extends State<StoryScreen> {
-  List<ReadingText> _texts = const [];
+  static const Duration _change = Duration(milliseconds: 320);
+
+  ReadingText? _opened;
   Speaker? _speaker;
   final Set<ReadingLayer> _layers = {};
-  int _index = 0;
+  int _position = 0;
   bool _playing = false;
 
   ReadingText get _text {
-    return _texts[_index];
+    return _opened!;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _speaker = ServicesScope.of(context).speaker;
-    if (_texts.isEmpty) {
-      _texts = StudyScope.of(context).texts.textsFor(widget.list);
-    }
+    _opened ??= StudyScope.of(context).openStory(widget.list);
   }
 
   @override
@@ -64,10 +64,12 @@ class _StoryScreenState extends State<StoryScreen> {
     super.dispose();
   }
 
-  void _renew() {
+  void _writeNew() {
     _stop();
+    final story = StudyScope.of(context).writeStory(widget.list, after: _text);
     setState(() {
-      _index = (_index + 1) % _texts.length;
+      _opened = story;
+      _position = 0;
     });
   }
 
@@ -93,21 +95,39 @@ class _StoryScreenState extends State<StoryScreen> {
       _playing = true;
     });
     final text = _text;
-    for (final sentence in text.sentences) {
-      final audio = sentence.audio;
-      if (audio == null) {
-        continue;
-      }
-      final finished = await _speaker!.play(audio);
+    while (_position < text.sentences.length) {
+      final audio = text.sentences[_position].audio;
+      final finished = audio == null || await _speaker!.play(audio);
       if (!mounted || !_playing || !finished || text != _text) {
         break;
       }
+      setState(() {
+        _position += 1;
+      });
     }
     if (mounted && text == _text) {
       setState(() {
         _playing = false;
+        if (_position == text.sentences.length) {
+          _position = 0;
+        }
       });
     }
+  }
+
+  void _startOver() {
+    setState(() {
+      _stop();
+      _position = 0;
+    });
+  }
+
+  void _playOne(int index) {
+    setState(() {
+      _playing = false;
+      _position = index;
+    });
+    _speaker!.play(_text.sentences[index].audio!);
   }
 
   void _explain(int number) {
@@ -167,7 +187,7 @@ class _StoryScreenState extends State<StoryScreen> {
                       color: palette.highlight,
                       foreground: palette.onHighlight,
                       compact: true,
-                      onPressed: _texts.length < 2 ? null : _renew,
+                      onPressed: _writeNew,
                     ),
                   ],
                 ),
@@ -193,69 +213,89 @@ class _StoryScreenState extends State<StoryScreen> {
                     child: ValueListenableBuilder<String?>(
                       valueListenable: _speaker!.playing,
                       builder: (context, playing, child) {
-                        return ListView(
-                          key: ValueKey(_index),
-                          padding: const EdgeInsets.all(14),
-                          children: [
-                            for (final sentence in text.sentences)
-                              SentenceBlock(
-                                sentence: sentence,
-                                layers: _layers,
-                                highlighted: playing == sentence.audio,
-                                onPressed: () {
-                                  _speaker!.play(sentence.audio!);
-                                },
-                                action: RoundIconButton(
-                                  icon: AppIcons.lightbulb,
-                                  tooltip:
-                                      'Разобрать предложение '
-                                      '${sentence.number}',
-                                  size: 38,
-                                  color: palette.surfaceMuted,
-                                  foreground: palette.text,
+                        return AnimatedSwitcher(
+                          duration: _change,
+                          child: ListView(
+                            key: ValueKey(text.code),
+                            padding: const EdgeInsets.all(14),
+                            children: [
+                              for (final sentence in text.sentences)
+                                SentenceBlock(
+                                  sentence: sentence,
+                                  layers: _layers,
+                                  highlighted: playing == sentence.audio,
                                   onPressed: () {
-                                    _explain(sentence.number);
+                                    _playOne(sentence.number - 1);
                                   },
+                                  action: RoundIconButton(
+                                    icon: AppIcons.lightbulb,
+                                    tooltip:
+                                        'Разобрать предложение '
+                                        '${sentence.number}',
+                                    size: 38,
+                                    color: palette.surfaceMuted,
+                                    foreground: palette.text,
+                                    onPressed: () {
+                                      _explain(sentence.number);
+                                    },
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         );
                       },
                     ),
                   ),
                 ),
                 const SizedBox(height: 14),
-                Pressable(
-                  semanticLabel: _playing ? 'Остановить' : 'Слушать историю',
-                  color: palette.strong,
-                  radius: 22,
-                  onPressed: _togglePlaying,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _playing
-                            ? AppIcons.stopCircleFill
-                            : AppIcons.playCircleFill,
-                        size: 38,
-                        color: palette.onStrong,
-                      ),
-                      const SizedBox(width: 14),
-                      Text(
-                        _playing ? 'остановить' : 'слушать подряд',
-                        style: AppText.body(context)
-                            .copyWith(color: palette.onStrong),
+                Row(
+                  children: [
+                    Expanded(child: _player(context)),
+                    if (_position > 0 && !_playing) ...[
+                      const SizedBox(width: 10),
+                      RoundIconButton(
+                        icon: AppIcons.arrowCounterClockwise,
+                        tooltip: 'Слушать сначала',
+                        size: 62,
+                        color: palette.surface,
+                        foreground: palette.text,
+                        onPressed: _startOver,
                       ),
                     ],
-                  ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _player(BuildContext context) {
+    final palette = Palette.of(context);
+    final waiting = _position == 0
+        ? 'слушать подряд'
+        : 'продолжить с предложения ${_position + 1}';
+    return Pressable(
+      semanticLabel: _playing ? 'Остановить' : 'Слушать историю',
+      color: palette.strong,
+      radius: 22,
+      onPressed: _togglePlaying,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      child: Row(
+        children: [
+          Icon(
+            _playing ? AppIcons.stopCircleFill : AppIcons.playCircleFill,
+            size: 38,
+            color: palette.onStrong,
+          ),
+          const SizedBox(width: 14),
+          Text(
+            _playing ? 'остановить' : waiting,
+            style: AppText.body(context).copyWith(color: palette.onStrong),
+          ),
+        ],
       ),
     );
   }

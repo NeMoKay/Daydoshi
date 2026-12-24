@@ -7,9 +7,15 @@ import '../app/services.dart';
 
 class SoundSpeaker implements Speaker {
   SoundSpeaker() {
-    _player.onPlayerComplete.listen((event) {
-      _finish(completed: true);
-    });
+    _player.onPlayerComplete.listen(
+      (event) {
+        _finish(completed: true);
+      },
+      onError: (Object error) {
+        debugPrint('Ошибка звука: $error');
+        _finish(completed: false);
+      },
+    );
   }
 
   static const String _assetRoot = 'assets/';

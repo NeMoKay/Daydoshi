@@ -93,14 +93,30 @@ class ScriptedCoach implements PronunciationCoach {
   Future<void> cancel() async {}
 }
 
+class ScriptedTranslator implements Translator {
+  final List<String> asked = [];
+
+  @override
+  Future<String?> translate(String chinese) async {
+    asked.add(chinese);
+    return 'Перевод: $chinese';
+  }
+}
+
 class TestServices {
   TestServices({PronunciationCoach? coach}) : coach = coach ?? ScriptedCoach();
 
   final SilentSpeaker speaker = SilentSpeaker();
   final MemoryFiles files = MemoryFiles();
+  final ScriptedTranslator translator = ScriptedTranslator();
   final PronunciationCoach coach;
 
   AppServices get services {
-    return AppServices(speaker: speaker, files: files, coach: coach);
+    return AppServices(
+      speaker: speaker,
+      files: files,
+      coach: coach,
+      translator: translator,
+    );
   }
 }

@@ -71,8 +71,10 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   late int _number = widget.number;
   final Set<ReadingLayer> _layers = {};
   Speaker? _speaker;
+  Translator? _translator;
   Timer? _timer;
   int _version = 0;
+  int _reading = 0;
 
   Sentence? get _selected {
     for (final sentence in _sentences) {
@@ -87,8 +89,10 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _speaker = ServicesScope.of(context).speaker;
+    _translator = ServicesScope.of(context).translator;
     if (_version == 0 && widget.text.isNotEmpty) {
       _sentences = StudyScope.of(context).texts.readPasted(widget.text);
+      _translate();
     }
     _version += 1;
   }
@@ -117,6 +121,48 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       _number = 1;
       _version += 1;
     });
+    _translate();
+  }
+
+  Sentence? get _untranslated {
+    final selected = _selected;
+    if (selected != null && selected.translation.isEmpty) {
+      return selected;
+    }
+    for (final sentence in _sentences) {
+      if (sentence.translation.isEmpty) {
+        return sentence;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _translate() async {
+    _reading += 1;
+    final reading = _reading;
+    while (true) {
+      final translator = _translator;
+      final sentence = _untranslated;
+      if (translator == null || sentence == null) {
+        return;
+      }
+      final translation = await translator.translate(sentence.chinese);
+      if (!mounted || reading != _reading) {
+        return;
+      }
+      setState(() {
+        if (translation == null || translation.isEmpty) {
+          _translator = null;
+          return;
+        }
+        _sentences = [
+          for (final other in _sentences)
+            other.number == sentence.number
+                ? other.withTranslation(translation)
+                : other,
+        ];
+      });
+    }
   }
 
   void _toggleLayer(ReadingLayer layer) {
@@ -298,6 +344,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
           : SentenceDetails(
               key: ValueKey('$_version-${selected.number}'),
               sentence: selected,
+              translating: _translator != null,
             ),
     );
   }

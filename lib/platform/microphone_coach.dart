@@ -12,6 +12,7 @@ import 'package:record/record.dart';
 import '../app/services.dart';
 import '../domain/pronunciation.dart';
 import '../domain/syllable.dart';
+import 'recording_folder.dart';
 import 'speech_listener.dart';
 
 class MicrophoneCoach implements PronunciationCoach {
@@ -28,6 +29,9 @@ class MicrophoneCoach implements PronunciationCoach {
   final AudioRecorder _recorder = AudioRecorder();
   final ValueNotifier<double> _loudness = ValueNotifier(0);
   final BytesBuilder _sound = BytesBuilder();
+  late final RecordingFolder _recordings = RecordingFolder(
+    Directory(path.join(folder.path, 'voice')),
+  );
   StreamSubscription<Uint8List>? _subscription;
   Completer<void> _ended = Completer<void>();
 
@@ -82,7 +86,7 @@ class MicrophoneCoach implements PronunciationCoach {
     _subscription = null;
     _loudness.value = 0;
     final samples = _loudEnough(_toSamples(_sound.takeBytes()));
-    final recording = await _saveRecording(samples);
+    final recording = await _recordings.save(WaveFile.encode(samples));
     final heard = await _hear(samples, expected);
     return PronunciationAttempt(
       recording: recording,
@@ -135,13 +139,6 @@ class MicrophoneCoach implements PronunciationCoach {
       await file.writeAsBytes(bytes, flush: true);
     }
     return target.path;
-  }
-
-  Future<String> _saveRecording(Float32List samples) async {
-    final file = File(path.join(folder.path, 'my_voice.wav'));
-    await file.create(recursive: true);
-    await file.writeAsBytes(WaveFile.encode(samples), flush: true);
-    return file.path;
   }
 
   static Float32List _toSamples(Uint8List bytes) {

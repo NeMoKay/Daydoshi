@@ -31,11 +31,14 @@ class GrammarPattern {
     return _expression.hasMatch(description);
   }
 
-  (int, int)? find(String description) {
-    final match = _expression.firstMatch(description);
-    if (match == null) {
-      return null;
-    }
+  List<(int, int)> findAll(String description) {
+    return [
+      for (final match in _expression.allMatches(description))
+        _place(description, match),
+    ];
+  }
+
+  static (int, int) _place(String description, RegExpMatch match) {
     final start = ' '.allMatches(description.substring(0, match.start)).length;
     final size = ' '.allMatches(match.group(0)!).length;
     return (start, start + size);
