@@ -5,6 +5,9 @@ import 'package:shilao/ui/shilao_app.dart';
 import 'package:shilao/ui/home_shell.dart';
 import 'package:shilao/ui/lesson/writing_board.dart';
 import 'package:shilao/ui/theme/app_icons.dart';
+import 'package:shilao/ui/widgets/laughing_face.dart';
+import 'package:shilao/ui/widgets/sound_button.dart';
+import 'package:shilao/ui/widgets/talking_head.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -461,6 +464,57 @@ void main() {
     await tester.tap(find.text('他比我大两岁。'));
     await tester.pumpAndSettle();
     expect(find.textContaining('кого сравнивают'), findsOneWidget);
+    await close(tester, app);
+  });
+
+  testWidgets('двадцать быстрых нажатий на звук вызывают говорящую голову', (
+    tester,
+  ) async {
+    final app = await launch(tester);
+    final speaker = app.services.speaker;
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel(RegExp('^HSK 1,')));
+    await press(tester, find.text('Семья и люди'));
+    await tester.tap(tip('История со словами списка'));
+    await tester.pumpAndSettle();
+    await tester.tap(tip('Разобрать предложение 2'));
+    await tester.pumpAndSettle();
+    final sound = find.byType(SoundButton).at(1);
+    final place = tester.getCenter(sound);
+    for (var count = 1; count < 20; count += 1) {
+      await tester.tapAt(place);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byType(TalkingHead), findsNothing);
+    await tester.tapAt(place);
+    await tester.pumpAndSettle();
+    expect(find.byType(TalkingHead), findsOneWidget);
+    expect(speaker.played, hasLength(20));
+    expect(speaker.played.toSet(), hasLength(1));
+
+    LaughingFace face() {
+      return tester.widget<LaughingFace>(find.byType(LaughingFace));
+    }
+
+    final smile = face().mouth;
+    speaker.sound(speaker.played.last);
+    final mouths = <double>{};
+    for (var frame = 0; frame < 12; frame += 1) {
+      await tester.pump(const Duration(milliseconds: 40));
+      mouths.add(face().mouth);
+    }
+    expect(mouths.length, greaterThan(6));
+    speaker.sound(null);
+    await tester.pumpAndSettle();
+    expect(face().mouth, smile);
+
+    await tester.tap(find.byType(LaughingFace));
+    await tester.pump();
+    expect(speaker.played, hasLength(21));
+
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(TalkingHead), findsNothing);
     await close(tester, app);
   });
 

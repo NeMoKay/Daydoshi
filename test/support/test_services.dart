@@ -9,6 +9,10 @@ class SilentSpeaker implements Speaker {
   final List<String> played = [];
   final ValueNotifier<String?> _playing = ValueNotifier(null);
 
+  void sound(String? asset) {
+    _playing.value = asset;
+  }
+
   @override
   ValueListenable<String?> get playing {
     return _playing;

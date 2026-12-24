@@ -2,11 +2,14 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/services.dart';
+import '../../domain/tap_streak.dart';
 import '../services_scope.dart';
 import '../theme/palette.dart';
 import 'pressable.dart';
+import 'talking_head.dart';
 
-class SoundButton extends StatelessWidget {
+class SoundButton extends StatefulWidget {
   const SoundButton.inline({
     super.key,
     required this.asset,
@@ -27,16 +30,36 @@ class SoundButton extends StatelessWidget {
   final bool _round;
 
   @override
+  State<SoundButton> createState() {
+    return _SoundButtonState();
+  }
+}
+
+class _SoundButtonState extends State<SoundButton> {
+  final TapStreak _streak = TapStreak(goal: 20);
+
+  void _press(Speaker speaker) {
+    if (_streak.tap()) {
+      showTalkingHead(context, widget.asset);
+    } else {
+      speaker.play(widget.asset);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final speaker = ServicesScope.of(context).speaker;
-    final text = label;
+    final asset = widget.asset;
+    final size = widget.size;
+    final round = widget._round;
+    final text = widget.label;
     return ValueListenableBuilder<String?>(
       valueListenable: speaker.playing,
       builder: (context, playing, child) {
         final waves = SoundWaves(
-          size: _round ? size * 0.46 : size,
-          color: _round ? palette.onStrong : palette.text,
+          size: round ? size * 0.46 : size,
+          color: round ? palette.onStrong : palette.text,
           active: playing == asset,
         );
         return Tooltip(
@@ -44,12 +67,12 @@ class SoundButton extends StatelessWidget {
           excludeFromSemantics: true,
           child: Pressable(
             semanticLabel: 'Послушать',
-            color: _round ? palette.strong : Colors.transparent,
-            radius: _round ? size / 2 : 12,
+            color: round ? palette.strong : Colors.transparent,
+            radius: round ? size / 2 : 12,
             onPressed: () {
-              speaker.play(asset);
+              _press(speaker);
             },
-            child: _round
+            child: round
                 ? SizedBox.square(
                     dimension: size,
                     child: Center(child: waves),
