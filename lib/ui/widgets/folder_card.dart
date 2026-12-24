@@ -157,14 +157,10 @@ class _FolderText extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          maxLines: hasEmblem ? 2 : 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppText.heading(
-            context,
-            size: 20,
-          ).copyWith(height: 1.15, color: colors.onPocket),
+        _FolderTitle(
+          title: title,
+          lines: hasEmblem ? 2 : 1,
+          color: colors.onPocket,
         ),
         const Spacer(),
         Text(
@@ -187,6 +183,60 @@ class _FolderText extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _FolderTitle extends StatelessWidget {
+  const _FolderTitle({
+    required this.title,
+    required this.lines,
+    required this.color,
+  });
+
+  static const List<double> _sizes = [20, 18.5, 17, 15.5];
+
+  final String title;
+  final int lines;
+  final Color color;
+
+  bool _fits(BuildContext context, TextStyle style, double width) {
+    final painter = TextPainter(
+      text: TextSpan(text: title, style: style),
+      maxLines: lines,
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+    final fits = !painter.didExceedMaxLines;
+    painter.dispose();
+    return fits;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, limits) {
+        final styles = [
+          for (final size in _sizes)
+            AppText.heading(
+              context,
+              size: size,
+            ).copyWith(height: 1.15, color: color),
+        ];
+        return Text(
+          title,
+          maxLines: lines,
+          overflow: TextOverflow.ellipsis,
+          style: styles.firstWhere(
+            (style) {
+              return _fits(context, style, limits.maxWidth);
+            },
+            orElse: () {
+              return styles.last;
+            },
+          ),
+        );
+      },
     );
   }
 }

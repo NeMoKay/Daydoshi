@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/study_controller.dart';
@@ -499,6 +501,7 @@ class _TodayCard extends StatelessWidget {
 class _WordFan extends StatelessWidget {
   const _WordFan({required this.words});
 
+  static const double _width = 250;
   static const List<double> _angles = [0.20, 0.02, -0.17];
   static const List<Offset> _places = [
     Offset(18, 24),
@@ -510,6 +513,18 @@ class _WordFan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, limits) {
+        return Transform.scale(
+          scale: min(1, limits.maxWidth / _width),
+          alignment: Alignment.bottomRight,
+          child: _cards(context),
+        );
+      },
+    );
+  }
+
+  Widget _cards(BuildContext context) {
     final palette = Palette.of(context);
     return ExcludeSemantics(
       child: Stack(
