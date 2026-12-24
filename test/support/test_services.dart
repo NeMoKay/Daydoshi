@@ -95,11 +95,16 @@ class ScriptedCoach implements PronunciationCoach {
 
 class ScriptedTranslator implements Translator {
   final List<String> asked = [];
+  bool works = true;
+  bool finds = true;
 
   @override
   Future<String?> translate(String chinese) async {
     asked.add(chinese);
-    return 'Перевод: $chinese';
+    if (!works) {
+      return null;
+    }
+    return finds ? 'Перевод: $chinese' : '';
   }
 }
 

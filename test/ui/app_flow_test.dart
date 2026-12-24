@@ -489,6 +489,42 @@ void main() {
     await close(tester, app);
   });
 
+  testWidgets('без переводчика видны значения слов по порядку', (tester) async {
+    final app = await launch(tester);
+    final translator = app.services.translator;
+    translator.finds = false;
+    await openTab(tester, HomeTab.analysis);
+    await tester.enterText(find.byType(TextField), '我喝茶。他喝水。');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(translator.asked, ['我喝茶。', '他喝水。']);
+    expect(find.textContaining('чай'), findsWidgets);
+    translator.works = false;
+    await tester.enterText(find.byType(TextField), '你喝茶。他喝水。');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(translator.asked, hasLength(3));
+    expect(find.textContaining('По словам: '), findsOneWidget);
+    await close(tester, app);
+  });
+
+  testWidgets('на карточке слова видно традиционное написание', (tester) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel(RegExp('^HSK 1,')));
+    await press(tester, find.text('Семья и люди'));
+    await press(tester, find.text('爸爸'));
+    expect(find.textContaining('Традиционные'), findsNothing);
+    await tester.tap(tip('Закрыть'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('妈妈'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await press(tester, find.text('妈妈'));
+    expect(find.text('Традиционные: 媽媽'), findsOneWidget);
+    await close(tester, app);
+  });
+
   testWidgets('справочник открывает основы, грамматику и пиньинь', (
     tester,
   ) async {

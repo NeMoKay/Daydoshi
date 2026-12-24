@@ -154,6 +154,14 @@ Future<void> showWordDialog(BuildContext context, Word word) {
                     ),
                   ],
                 ),
+                if (word.traditional != word.hanzi)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: SelectableText(
+                      'Традиционные: ${word.traditional}',
+                      style: AppText.muted(context),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 StudyWordPanel(word: word),
               ],

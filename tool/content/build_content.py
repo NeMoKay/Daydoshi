@@ -154,7 +154,7 @@ def read_cedict(path):
             match = pattern.match(line)
             if match:
                 traditional, simplified, _ = match.groups()
-                entries.setdefault(simplified, traditional)
+                entries.setdefault(simplified, traditional.replace("喫", "吃"))
     return entries
 
 

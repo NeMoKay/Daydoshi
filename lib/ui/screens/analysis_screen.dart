@@ -151,14 +151,19 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         return;
       }
       setState(() {
-        if (translation == null || translation.isEmpty) {
+        if (translation == null) {
           _translator = null;
           return;
         }
+        final readable = [translation, sentence.literal, '…'].firstWhere((
+          text,
+        ) {
+          return text.isNotEmpty;
+        });
         _sentences = [
           for (final other in _sentences)
             other.number == sentence.number
-                ? other.withTranslation(translation)
+                ? other.withTranslation(readable)
                 : other,
         ];
       });
