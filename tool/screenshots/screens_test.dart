@@ -185,6 +185,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await capture(tester, '${name}_11_search');
 
+      await press(tester, find.text('разбор'));
+      await tester.enterText(find.byType(TextField), '他比我大两岁。');
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await capture(tester, '${name}_26_pasted');
+
       await press(tester, find.text('прогресс'));
       await capture(tester, '${name}_12_goals');
       await press(tester, find.text('статистика'));

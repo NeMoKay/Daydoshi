@@ -32,6 +32,7 @@ class AppIcons {
   static const IconData playFill = IconData(0xe3d0, fontFamily: _fill);
   static const IconData plus = IconData(0xe3d4, fontFamily: _light);
   static const IconData printer = IconData(0xe3dc, fontFamily: _light);
+  static const IconData puzzlePiece = IconData(0xe596, fontFamily: _light);
   static const IconData scribbleLoop = IconData(0xe662, fontFamily: _light);
   static const IconData slidersHorizontal = IconData(
     0xe434,

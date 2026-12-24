@@ -39,10 +39,6 @@ class PastedText {
     return _chinese.hasMatch(text);
   }
 
-  static int countChinese(String text) {
-    return _chinese.allMatches(text).length;
-  }
-
   static List<PastedSentence> parse(String text) {
     final chinese = <String>[];
     final translations = <int, String>{};

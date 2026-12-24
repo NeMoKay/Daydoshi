@@ -19,14 +19,21 @@ import '../widgets/sentence_details.dart';
 
 Future<void> openAnalysis(
   BuildContext context, {
-  List<Sentence> sentences = const [],
-  int number = 1,
-  String text = '',
+  required List<Sentence> sentences,
+  required int number,
 }) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (context) {
-        return AnalysisScreen(sentences: sentences, number: number, text: text);
+        return Scaffold(
+          body: AnalysisScreen(
+            sentences: sentences,
+            number: number,
+            onClose: () {
+              Navigator.of(context).pop();
+            },
+          ),
+        );
       },
     ),
   );
@@ -38,11 +45,15 @@ class AnalysisScreen extends StatefulWidget {
     this.sentences = const [],
     this.number = 1,
     this.text = '',
+    this.onTextChanged,
+    this.onClose,
   });
 
   final List<Sentence> sentences;
   final int number;
   final String text;
+  final ValueChanged<String>? onTextChanged;
+  final VoidCallback? onClose;
 
   @override
   State<AnalysisScreen> createState() {
@@ -91,6 +102,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   }
 
   void _schedule(String text) {
+    widget.onTextChanged?.call(text);
     _timer?.cancel();
     _timer = Timer(_delay, _read);
   }
@@ -137,56 +149,55 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final selected = _selected;
-    return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1240),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
+    final close = widget.onClose;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1240),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (close != null) ...[
                     RoundIconButton(
                       icon: AppIcons.x,
                       tooltip: 'Назад',
                       color: palette.surface,
                       foreground: palette.text,
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
+                      onPressed: close,
                     ),
                     const SizedBox(width: 16),
-                    Text('Разбор', style: AppText.display(context, size: 28)),
-                    const Spacer(),
-                    PillButton(
-                      label: 'Запрос для нейросети',
-                      icon: AppIcons.copy,
-                      color: palette.surface,
-                      foreground: palette.text,
-                      compact: true,
-                      onPressed: selected == null
-                          ? null
-                          : () {
-                              _copyPrompt(selected);
-                            },
-                    ),
+                  ],
+                  Text('Разбор', style: AppText.display(context, size: 28)),
+                  const Spacer(),
+                  PillButton(
+                    label: 'Запрос для нейросети',
+                    icon: AppIcons.copy,
+                    color: palette.surface,
+                    foreground: palette.text,
+                    compact: true,
+                    onPressed: selected == null
+                        ? null
+                        : () {
+                            _copyPrompt(selected);
+                          },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: 9, child: _source(context)),
+                    const SizedBox(width: 18),
+                    Expanded(flex: 11, child: _details(context, selected)),
                   ],
                 ),
-                const SizedBox(height: 18),
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(flex: 9, child: _source(context)),
-                      const SizedBox(width: 18),
-                      Expanded(flex: 11, child: _details(context, selected)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

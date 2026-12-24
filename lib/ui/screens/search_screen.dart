@@ -2,18 +2,15 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/analysis/pasted_text.dart';
 import '../../domain/dictionary_entry.dart';
 import '../lesson/meaning_card.dart';
 import '../study_scope.dart';
-import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 import '../widgets/level_badge.dart';
 import '../widgets/pressable.dart';
 import '../widgets/rounded_field.dart';
 import '../widgets/word_details.dart';
-import 'analysis_screen.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -26,7 +23,6 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   static const Duration _delay = Duration(milliseconds: 180);
-  static const int _sentenceLength = 4;
 
   final TextEditingController _text = TextEditingController();
   Timer? _timer;
@@ -77,13 +73,7 @@ class _SearchScreenState extends State<SearchScreen> {
             autofocus: true,
             onChanged: _schedule,
           ),
-          const SizedBox(height: 12),
-          _AnalysisButton(
-            text: PastedText.countChinese(_query) >= _sentenceLength
-                ? _query
-                : '',
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           Expanded(
             child: selected == null
                 ? _SearchPlaceholder(query: _query, onExample: _searchExample)
@@ -120,45 +110,6 @@ class _SearchScreenState extends State<SearchScreen> {
                     ],
                   ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AnalysisButton extends StatelessWidget {
-  const _AnalysisButton({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    final empty = text.isEmpty;
-    final color = empty ? palette.surface : palette.highlight;
-    final foreground = empty ? palette.text : palette.onHighlight;
-    return Pressable(
-      color: color,
-      radius: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-      onPressed: () {
-        openAnalysis(context, text: text);
-      },
-      child: Row(
-        children: [
-          Icon(AppIcons.lightbulb, size: 22, color: foreground),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              empty
-                  ? 'Разобрать предложение: значение и место каждого слова'
-                  : 'Разобрать «$text»',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.body(context).copyWith(color: foreground),
-            ),
-          ),
-          Icon(AppIcons.caretRight, size: 18, color: foreground),
         ],
       ),
     );

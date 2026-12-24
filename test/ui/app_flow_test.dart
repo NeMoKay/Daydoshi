@@ -451,10 +451,10 @@ void main() {
     tester,
   ) async {
     final app = await launch(tester);
-    await openTab(tester, HomeTab.search);
-    await press(tester, find.textContaining('Разобрать предложение'));
+    await openTab(tester, HomeTab.analysis);
+    expect(tip('Назад'), findsNothing);
     await tester.enterText(
-      find.byType(TextField).last,
+      find.byType(TextField),
       '1. 我把钥匙忘在家里了。\nЯ забыл ключи дома.\n2. 他比我大两岁。',
     );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
@@ -464,6 +464,10 @@ void main() {
     await tester.tap(find.text('他比我大两岁。'));
     await tester.pumpAndSettle();
     expect(find.textContaining('кого сравнивают'), findsOneWidget);
+    await openTab(tester, HomeTab.search);
+    expect(find.textContaining('Разобрать'), findsNothing);
+    await openTab(tester, HomeTab.analysis);
+    expect(find.text('钥匙'), findsOneWidget);
     await close(tester, app);
   });
 
@@ -573,6 +577,14 @@ void main() {
       });
       for (final tab in HomeTab.values) {
         await openTab(tester, tab);
+        if (tab == HomeTab.analysis) {
+          await tester.enterText(
+            find.byType(TextField),
+            '虽然今天下雨，但是我们还是决定坐地铁去图书馆学习。',
+          );
+          await tester.pumpAndSettle(const Duration(milliseconds: 400));
+          expect(find.text('Разбор по словам'), findsOneWidget);
+        }
         if (tab == HomeTab.progress) {
           await tester.tap(find.text('статистика'));
           await tester.pumpAndSettle();
