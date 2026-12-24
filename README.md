@@ -99,6 +99,7 @@ python3 tool/content/build_content.py --hsk hsk3_words.json --characters hsk3_ch
 python3 tool/content/build_audio.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio
 python3 tool/content/natural_voice.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --tone-listener assets/speech --work-dir build/audio --output assets/audio/words
 python3 tool/content/human_voice.py --hsk hsk3_words.json --recordings audio-cmn --commons lingua-libre --output assets/audio/words
+python3 tool/content/clean_starts.py --hsk hsk3_words.json --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --words assets/audio/words
 python3 tool/content/build_stories.py --hsk hsk3_words.json --work-dir build --database assets/data/content.db.gz
 gunzip -c assets/data/content.db.gz > content.db
 python3 tool/content/build_story_audio.py --hsk hsk3_words.json --database content.db --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio/stories

@@ -140,7 +140,6 @@
 166	words	请问
 167	words	去
 168	words	去年
-169	syllables	re4
 170	words	人
 171	words	认识
 172	words	日
@@ -473,7 +472,6 @@
 556	words	常见
 557	words	常用
 558	words	衬衫
-559	words	成绩
 560	words	城市
 561	words	迟到
 562	words	出发
@@ -1221,7 +1219,6 @@
 1442	words	快餐
 1444	words	快速
 1445	words	困
-1447	words	垃圾
 1448	syllables	la1
 1449	words	辣
 1450	words	来不及
@@ -1279,7 +1276,6 @@
 1513	words	末
 1515	words	母亲
 1517	words	目标
-1518	words	目的
 1520	words	目前
 1521	words	耐心
 1523	words	男性
@@ -2309,7 +2305,6 @@
 2765	words	秘书
 2766	words	密切
 2767	words	面
-2768	words	面积
 2769	words	面临
 2771	words	描述
 2772	words	敏感
