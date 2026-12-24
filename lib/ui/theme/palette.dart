@@ -214,6 +214,24 @@ class Palette extends ThemeExtension<Palette> {
     ],
   );
 
+  static const List<Color> _dayInks = [
+    Color(0xFF00897B),
+    Color(0xFF7A3FC4),
+    Color(0xFFB86A00),
+    Color(0xFFC22F7C),
+    Color(0xFF2F6FD0),
+    Color(0xFF6E7A00),
+  ];
+
+  static const List<Color> _nightInks = [
+    Color(0xFF25A99A),
+    Color(0xFFA884F5),
+    Color(0xFFD08A2A),
+    Color(0xFFE5609F),
+    Color(0xFF5F9BF0),
+    Color(0xFF9C9B35),
+  ];
+
   static Palette of(BuildContext context) {
     return Theme.of(context).extension<Palette>()!;
   }
@@ -265,6 +283,11 @@ class Palette extends ThemeExtension<Palette> {
 
   Color get tile {
     return isDaydoshi ? const Color(0xFF331E26) : const Color(0xFFF5FBF9);
+  }
+
+  Color partInk(int index) {
+    final inks = isDaydoshi ? _nightInks : _dayInks;
+    return inks[index % inks.length];
   }
 
   Color toneColor(int? tone) {

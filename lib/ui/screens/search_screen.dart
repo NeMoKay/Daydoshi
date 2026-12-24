@@ -7,13 +7,16 @@ import '../lesson/meaning_card.dart';
 import '../scene/lighthouse_scene.dart';
 import '../scene/sea_look.dart';
 import '../study_scope.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 import '../theme/paper_depth.dart';
 import '../widgets/copy_button.dart';
+import '../widgets/drawing_panel.dart';
 import '../widgets/level_badge.dart';
 import '../widgets/pressable.dart';
 import '../widgets/rounded_field.dart';
+import '../widgets/sign_breakdown_section.dart';
 import '../widgets/word_cover.dart';
 import '../widgets/word_details.dart';
 
@@ -34,6 +37,7 @@ class _SearchScreenState extends State<SearchScreen> {
   String _query = '';
   List<DictionaryEntry> _results = const [];
   DictionaryEntry? _selected;
+  bool _draws = false;
 
   @override
   void dispose() {
@@ -58,15 +62,32 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
-  void _searchExample(String query) {
+  void _replace(String query) {
     _timer?.cancel();
     _text.text = query;
     _search(query);
   }
 
+  void _addSign(String sign) {
+    _replace('${_text.text}$sign');
+  }
+
+  void _showDrawing(bool shown) {
+    setState(() {
+      _draws = shown;
+    });
+  }
+
+  void _select(DictionaryEntry entry) {
+    setState(() {
+      _selected = entry;
+      _draws = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final selected = _selected;
+    final palette = Palette.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 28, 28, 28),
       child: Column(
@@ -84,46 +105,99 @@ class _SearchScreenState extends State<SearchScreen> {
                   onChanged: _schedule,
                 ),
               ),
+              const SizedBox(width: 12),
+              RoundIconButton(
+                icon: AppIcons.paintBrush,
+                tooltip: 'Нарисовать иероглиф',
+                size: 56,
+                color: _draws ? palette.strong : palette.surface,
+                foreground: _draws ? palette.onStrong : palette.text,
+                onPressed: () {
+                  _showDrawing(!_draws);
+                },
+              ),
             ],
           ),
           const SizedBox(height: 20),
-          Expanded(
-            child: selected == null
-                ? _SearchPlaceholder(query: _query, onExample: _searchExample)
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: 9,
-                        child: ListView.builder(
-                          key: ValueKey(_query),
-                          itemCount: _results.length,
-                          itemBuilder: (context, index) {
-                            final entry = _results[index];
-                            return _ResultRow(
-                              entry: entry,
-                              selected: entry.id == selected.id,
-                              onPressed: () {
-                                setState(() {
-                                  _selected = entry;
-                                });
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        flex: 11,
-                        child: _EntryPanel(
-                          key: ValueKey(selected.id),
-                          entry: selected,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
+          Expanded(child: _found()),
         ],
+      ),
+    );
+  }
+
+  Widget _found() {
+    final selected = _selected;
+    if (selected == null && !_draws) {
+      return _SearchPlaceholder(query: _query, onExample: _replace);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: 9,
+          child: selected == null
+              ? _DrawingView(query: _query)
+              : ListView.builder(
+                  key: ValueKey(_query),
+                  itemCount: _results.length,
+                  itemBuilder: (context, index) {
+                    final entry = _results[index];
+                    return _ResultRow(
+                      entry: entry,
+                      selected: !_draws && entry.id == selected.id,
+                      onPressed: () {
+                        _select(entry);
+                      },
+                    );
+                  },
+                ),
+        ),
+        const SizedBox(width: 18),
+        Expanded(
+          flex: 11,
+          child: selected == null || _draws
+              ? DrawingPanel(
+                  onChosen: _addSign,
+                  onClosed: () {
+                    _showDrawing(false);
+                  },
+                )
+              : _EntryPanel(key: ValueKey(selected.id), entry: selected),
+        ),
+      ],
+    );
+  }
+}
+
+class _DrawingView extends StatelessWidget {
+  const _DrawingView({required this.query});
+
+  static const double _textWidth = 190;
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = SeaLook.nightOf(Palette.of(context)).onSky;
+    return PaperSheet(
+      radius: 34,
+      clips: true,
+      child: LighthouseScene(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(30, 28, 30, 30),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: _textWidth,
+              child: Text(
+                query.isEmpty
+                    ? 'Незнакомый иероглиф? Нарисуй его'
+                    : 'По запросу «$query» ничего не нашлось',
+                style: AppText.heading(context, size: 22).copyWith(color: ink),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -340,6 +414,8 @@ class _EntryPanel extends StatelessWidget {
                   if (words.isEmpty) ...[
                     const SizedBox(height: 12),
                     WordButtons(word: word),
+                    const SizedBox(height: 24),
+                    SignBreakdownSection(word: word),
                   ],
                   for (final word in words) ...[
                     const SizedBox(height: 12),

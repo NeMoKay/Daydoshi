@@ -19,6 +19,7 @@ class Word {
   static const int _ownIdRange = 0x1000000000000;
 
   static final RegExp _chinese = RegExp(r'[\u3400-\u9fff]');
+  static final RegExp _senseBreak = RegExp('[;,()]');
 
   final int id;
   final String hanzi;
@@ -60,6 +61,17 @@ class Word {
 
   List<String> get characters {
     return [for (final match in _chinese.allMatches(hanzi)) match.group(0)!];
+  }
+
+  Set<String> get _senses {
+    return {
+      for (final sense in gloss.toLowerCase().split(_senseBreak))
+        if (sense.trim().isNotEmpty) sense.trim(),
+    };
+  }
+
+  bool sharesSenseWith(Word other) {
+    return other._senses.any(_senses.contains);
   }
 
   static int ownIdFor(String hanzi, String pinyin) {

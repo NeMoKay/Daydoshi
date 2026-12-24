@@ -16,8 +16,6 @@ class AppMotion {
 class PaperPageTransitions extends PageTransitionsBuilder {
   const PaperPageTransitions();
 
-  static const double _rise = 26;
-
   @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
@@ -29,23 +27,77 @@ class PaperPageTransitions extends PageTransitionsBuilder {
     if (MediaQuery.disableAnimationsOf(context)) {
       return child;
     }
-    final arriving = CurvedAnimation(
-      parent: animation,
+    return _ArrivingPage(animation: animation, child: child);
+  }
+}
+
+class _ArrivingPage extends StatefulWidget {
+  const _ArrivingPage({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  State<_ArrivingPage> createState() {
+    return _ArrivingPageState();
+  }
+}
+
+class _ArrivingPageState extends State<_ArrivingPage> {
+  static const double _rise = 26;
+
+  late CurvedAnimation _place;
+  late CurvedAnimation _shade;
+
+  @override
+  void initState() {
+    super.initState();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(_ArrivingPage previous) {
+    super.didUpdateWidget(previous);
+    if (previous.animation != widget.animation) {
+      _forget();
+      _follow();
+    }
+  }
+
+  @override
+  void dispose() {
+    _forget();
+    super.dispose();
+  }
+
+  void _follow() {
+    _place = CurvedAnimation(
+      parent: widget.animation,
       curve: AppMotion.arrive,
       reverseCurve: Curves.easeIn,
     );
+    _shade = CurvedAnimation(
+      parent: widget.animation,
+      curve: const Interval(0, 0.6, curve: Curves.easeOut),
+      reverseCurve: Curves.easeIn,
+    );
+  }
+
+  void _forget() {
+    _place.dispose();
+    _shade.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return FadeTransition(
-      opacity: CurvedAnimation(
-        parent: animation,
-        curve: const Interval(0, 0.6, curve: Curves.easeOut),
-        reverseCurve: Curves.easeIn,
-      ),
+      opacity: _shade,
       child: AnimatedBuilder(
-        animation: arriving,
-        child: child,
+        animation: _place,
+        child: widget.child,
         builder: (context, page) {
           return Transform.translate(
-            offset: Offset(0, _rise * (1 - arriving.value)),
+            offset: Offset(0, _rise * (1 - _place.value)),
             child: page,
           );
         },

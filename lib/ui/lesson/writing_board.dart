@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/strokes.dart';
 import '../../domain/writing_exercise.dart';
 import '../theme/palette.dart';
+import '../widgets/sign_sketch.dart';
 import '../widgets/star_grid.dart';
 import '../widgets/stroke_painting.dart';
 
@@ -220,7 +221,7 @@ class _WritingBoardState extends State<WritingBoard>
               child: Center(
                 child: CustomPaint(
                   size: Size.square(size),
-                  painter: _BoardPaper(palette),
+                  painter: SketchPaper(palette),
                   foregroundPainter: _BoardPainter(
                     painting: _painting,
                     exercise: widget.exercise,
@@ -239,41 +240,6 @@ class _WritingBoardState extends State<WritingBoard>
         );
       },
     );
-  }
-}
-
-class _BoardPaper extends CustomPainter {
-  const _BoardPaper(this.palette);
-
-  static const double _roundness = 0.075;
-
-  final Palette palette;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final sheet = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(size.width * _roundness),
-    );
-    canvas
-      ..drawRRect(sheet, Paint()..color = palette.tile)
-      ..save()
-      ..clipRRect(sheet);
-    StarGridPainter(color: palette.text.withValues(alpha: 0.3))
-        .paint(canvas, size);
-    canvas.restore();
-    canvas.drawRRect(
-      sheet.deflate(0.8),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = palette.cardMark,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_BoardPaper previous) {
-    return previous.palette != palette;
   }
 }
 

@@ -107,10 +107,7 @@ class CharacterStrokes {
     return CharacterStrokes(
       character: character,
       outlines: outlines.split(';'),
-      medians: [
-        for (final median in medians.split(';'))
-          [for (final point in median.split(' ')) _parsePoint(point)],
-      ],
+      medians: parseMedians(medians),
     );
   }
 
@@ -123,6 +120,13 @@ class CharacterStrokes {
 
   int get length {
     return outlines.length;
+  }
+
+  static List<List<StrokePoint>> parseMedians(String text) {
+    return [
+      for (final median in text.split(';'))
+        [for (final point in median.split(' ')) _parsePoint(point)],
+    ];
   }
 
   static StrokePoint _parsePoint(String text) {

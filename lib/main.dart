@@ -19,6 +19,8 @@ const Map<String, String> bundledLicenses = {
   'Shilao Kai (LXGW WenKai)': 'assets/licenses/lxgw_wenkai.txt',
   'Phosphor Icons': 'assets/licenses/phosphor.txt',
   'Make Me a Hanzi (Arphic)': 'assets/licenses/arphic.txt',
+  'Make Me a Hanzi (Unihan, CJKlib)': 'assets/licenses/lgpl.txt',
+  'Audio-CMN, Lingua Libre': 'assets/licenses/recordings.txt',
   'Kokoro, sherpa-onnx, OPUS-MT en-ru': 'assets/licenses/apache.txt',
   'OPUS-MT zh-en (Helsinki-NLP)': 'assets/licenses/opus_mt.txt',
   'ONNX Runtime (Microsoft)': 'assets/licenses/onnxruntime.txt',

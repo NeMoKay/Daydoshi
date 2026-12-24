@@ -3,6 +3,8 @@ import 'package:sqlite3/common.dart';
 import '../domain/dictionary_entry.dart';
 import '../domain/dictionary_ranking.dart';
 import '../domain/pinyin.dart';
+import '../domain/sign_breakdown.dart';
+import '../domain/sign_finder.dart';
 import '../domain/story.dart';
 import '../domain/strokes.dart';
 import '../domain/word.dart';
@@ -182,6 +184,74 @@ class ContentRepository {
       outlines: rows.first['outlines'] as String,
       medians: rows.first['medians'] as String,
     );
+  }
+
+  List<SignShape> loadSignShapes() {
+    final rows = _database.select('SELECT hanzi, medians FROM strokes');
+    return [
+      for (final row in rows)
+        SignShape.of(
+          row['hanzi'] as String,
+          CharacterStrokes.parseMedians(row['medians'] as String),
+        ),
+    ];
+  }
+
+  Map<String, String> loadPartNames() {
+    final rows = _database.select('SELECT part, name FROM sign_parts');
+    return {
+      for (final row in rows) row['part'] as String: row['name'] as String,
+    };
+  }
+
+  Map<String, String> loadSignParts() {
+    final rows = _database.select('SELECT sign, parts FROM signs');
+    return {
+      for (final row in rows) row['sign'] as String: row['parts'] as String,
+    };
+  }
+
+  SignBreakdown? loadBreakdown(String sign, Map<String, String> names) {
+    final rows = _database.select('SELECT * FROM signs WHERE sign = ?', [sign]);
+    if (rows.isEmpty) {
+      return null;
+    }
+    final row = rows.first;
+    final meaning = row['meaning'] as String;
+    final sound = row['sound'] as String;
+    return SignBreakdown(
+      sign: sign,
+      parts: [
+        for (final part in _signsIn(row['parts'] as String))
+          SignPart(
+            sign: part,
+            name: names[part] ?? '',
+            role: _roleOf(part, meaning: meaning, sound: sound),
+          ),
+      ],
+      strokeParts: SignBreakdown.parseStrokes(row['strokes'] as String),
+      soundReading: row['reading'] as String,
+      likeness: SoundLikeness.values[row['likeness'] as int],
+      note: row['note'] as String,
+    );
+  }
+
+  static List<String> _signsIn(String text) {
+    return [for (final rune in text.runes) String.fromCharCode(rune)];
+  }
+
+  static PartRole _roleOf(
+    String part, {
+    required String meaning,
+    required String sound,
+  }) {
+    if (part == meaning) {
+      return PartRole.meaning;
+    }
+    if (part == sound) {
+      return PartRole.sound;
+    }
+    return PartRole.none;
   }
 
   DictionaryEntry? findEntry(String hanzi) {

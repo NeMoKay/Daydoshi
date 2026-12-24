@@ -14,7 +14,6 @@ class GapExercise {
   });
 
   static const int optionCount = 4;
-  static final RegExp _senses = RegExp('[;,()]');
 
   final WordExample example;
   final Word word;
@@ -41,7 +40,7 @@ class GapExercise {
     final options = <Word>[word];
     for (final other in fitting) {
       final repeated = options.any((option) {
-        return option.hanzi == other.hanzi || _sameSense(option, other);
+        return option.hanzi == other.hanzi || option.sharesSenseWith(other);
       });
       if (!repeated) {
         options.add(other);
@@ -67,24 +66,12 @@ class GapExercise {
     return other.id != word.id &&
         !sentence.contains(other.hanzi) &&
         WordKind.parse(other.kinds).first == WordKind.parse(word.kinds).first &&
-        !_sameSense(word, other);
+        !word.sharesSenseWith(other);
   }
 
   static int _distance(Word word, Word other) {
     final length = (word.hanzi.length - other.hanzi.length).abs();
     final level = (word.level - other.level).abs();
     return length * 2 + level;
-  }
-
-  static bool _sameSense(Word left, Word right) {
-    final senses = _sensesOf(left);
-    return _sensesOf(right).any(senses.contains);
-  }
-
-  static Set<String> _sensesOf(Word word) {
-    return {
-      for (final sense in word.gloss.toLowerCase().split(_senses))
-        if (sense.trim().isNotEmpty) sense.trim(),
-    };
   }
 }

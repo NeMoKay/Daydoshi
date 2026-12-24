@@ -25,6 +25,7 @@ import '../domain/word_import.dart';
 import '../domain/word_list.dart';
 import '../domain/writing_exercise.dart';
 import 'practice_studio.dart';
+import 'sign_studio.dart';
 import 'text_studio.dart';
 
 class LevelProgress {
@@ -119,6 +120,7 @@ class StudyController extends ChangeNotifier {
     },
     random: _random,
   );
+  late final SignStudio signs = SignStudio(content: _content, words: _words);
   late final List<WordCollection> collections;
   late final List<WordList> _topicLists;
   late final List<WordList> _collectionLists;

@@ -37,6 +37,7 @@ class AppIcons {
   static const IconData plus = IconData(0xe3d4, fontFamily: _regular);
   static const IconData printer = IconData(0xe3dc, fontFamily: _regular);
   static const IconData puzzlePiece = IconData(0xe596, fontFamily: _regular);
+  static const IconData paintBrush = IconData(0xe6f0, fontFamily: _regular);
   static const IconData scribbleLoop = IconData(0xe662, fontFamily: _regular);
   static const IconData slidersHorizontal = IconData(
     0xe434,
@@ -44,6 +45,7 @@ class AppIcons {
   );
   static const IconData smileyFill = IconData(0xe436, fontFamily: _fill);
   static const IconData smileySadFill = IconData(0xe43e, fontFamily: _fill);
+  static const IconData speakerHigh = IconData(0xe44a, fontFamily: _regular);
   static const IconData starFour = IconData(0xe6a4, fontFamily: _regular);
   static const IconData stopCircleFill = IconData(0xe46e, fontFamily: _fill);
   static const IconData stopFill = IconData(0xe46c, fontFamily: _fill);

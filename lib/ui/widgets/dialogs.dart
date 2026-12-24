@@ -83,9 +83,8 @@ class DialogButton extends StatelessWidget {
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: AppText.body(
-              context,
-            ).copyWith(color: dangerous ? const Color(0xFFD92D3A) : foreground),
+            style: AppText.body(context)
+                .copyWith(color: dangerous ? palette.danger : foreground),
           ),
         ),
       ),

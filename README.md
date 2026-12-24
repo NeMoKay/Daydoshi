@@ -95,16 +95,17 @@ flutter test tool/screenshots/screens_test.dart
 
 ```bash
 python3 tool/content/complete_words.py --hsk hsk3_words.json --cedict cedict.txt.gz
-python3 tool/content/build_content.py --hsk hsk3_words.json --characters hsk3_chars.json --strokes graphics.txt --cedict cedict.txt.gz --bkrs dabkrs.gz --work-dir build --output assets/data/content.db.gz
+python3 tool/content/build_content.py --hsk hsk3_words.json --characters hsk3_chars.json --strokes graphics.txt --parts dictionary.txt --cedict cedict.txt.gz --bkrs dabkrs.gz --work-dir build --output assets/data/content.db.gz
 python3 tool/content/build_audio.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio
-python3 tool/content/fix_tones.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --tone-listener assets/speech --work-dir build/audio --source assets/audio/words --output assets/audio/words
+python3 tool/content/natural_voice.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --tone-listener assets/speech --work-dir build/audio --output assets/audio/words
+python3 tool/content/human_voice.py --hsk hsk3_words.json --recordings audio-cmn --commons lingua-libre --output assets/audio/words
 python3 tool/content/build_stories.py --hsk hsk3_words.json --work-dir build --database assets/data/content.db.gz
 gunzip -c assets/data/content.db.gz > content.db
 python3 tool/content/build_story_audio.py --hsk hsk3_words.json --database content.db --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio/stories
 python3 tool/content/build_translator.py --models opus-mt --output assets/translation
 python3 tool/content/build_text_font.py --source Geologica.ttf --output assets/fonts
 python3 tool/content/build_display_font.py --source DelaGothicOne-Regular.ttf --output assets/fonts/ShilaoDisplay.ttf
-python3 tool/content/build_font.py --source LXGWWenKai-Regular.ttf --hsk hsk3_words.json --output assets/fonts/ShilaoKai-Regular.ttf
+python3 tool/content/build_font.py --source LXGWWenKai-Regular.ttf --hsk hsk3_words.json --database assets/data/content.db.gz --output assets/fonts/ShilaoKai-Regular.ttf
 ```
 
 ## Источники
@@ -112,8 +113,9 @@ python3 tool/content/build_font.py --source LXGWWenKai-Regular.ttf --hsk hsk3_wo
 - HSK 3.0 word data: [hsk3-vocabulary](https://hanzidrill.com/open-data) by Yujay, CC BY 4.0. Русские переводы и темы добавлены в этом проекте.
 - [Большой китайско-русский словарь](https://bkrs.info): статьи сокращены.
 - [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict), CC BY-SA 4.0: отбор слов и традиционные формы.
-- [Make Me a Hanzi](https://github.com/skishore/makemeahanzi): порядок и форма черт, Arphic Public License.
-- [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh): голос озвучки, Apache 2.0.
+- [Make Me a Hanzi](https://github.com/skishore/makemeahanzi): порядок и форма черт, Arphic Public License; части иероглифов, LGPL 3.0. Названия частей и подсказки по-русски написаны в этом проекте.
+- Живая озвучка слов: [Audio-CMN](https://github.com/hugolpz/audio-cmn/) (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez, и записи Luilui6666 из [Lingua Libre](https://lingualibre.org), CC BY-SA 4.0. Записи обрезаны и выровнены по громкости.
+- [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh): голос остальных слов, примеров и историй, Apache 2.0.
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) и модель Zipformer: проверка произношения, Apache 2.0.
 - Переводчик: [opus-mt-zh-en](https://huggingface.co/Helsinki-NLP/opus-mt-zh-en), CC BY 4.0, и [opus-mt-en-ru](https://huggingface.co/Helsinki-NLP/opus-mt-en-ru), Apache 2.0, авторы Helsinki-NLP. Взяты версии в формате ONNX, сжатые до 8 бит.
 - [ONNX Runtime](https://github.com/microsoft/onnxruntime) от Microsoft: запуск переводчика, MIT.

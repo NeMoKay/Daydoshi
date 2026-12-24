@@ -1,4 +1,7 @@
 import argparse
+import gzip
+import sqlite3
+import tempfile
 from pathlib import Path
 
 from fontTools import subset
@@ -29,6 +32,17 @@ def word_characters(path):
     return characters
 
 
+def sign_characters(path):
+    characters = set()
+    with tempfile.NamedTemporaryFile(suffix=".db") as raw:
+        raw.write(gzip.decompress(path.read_bytes()))
+        raw.flush()
+        with sqlite3.connect(raw.name) as database:
+            for parts, note in database.execute("SELECT parts, note FROM signs"):
+                characters.update(parts, note)
+    return {sign for sign in characters if sign > "\u2e7f"}
+
+
 def rename(font):
     names = {1: FAMILY, 2: "Regular", 3: POSTSCRIPT, 4: FAMILY, 6: POSTSCRIPT}
     table = font["name"]
@@ -41,6 +55,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--hsk", type=Path, required=True)
+    parser.add_argument("--database", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     options = parser.parse_args()
 
@@ -50,7 +65,8 @@ def main():
     settings.layout_features = []
     settings.name_IDs = ["*"]
     subsetter = subset.Subsetter(settings)
-    text = "".join(gb2312_characters() | word_characters(options.hsk))
+    characters = gb2312_characters() | word_characters(options.hsk)
+    text = "".join(characters | sign_characters(options.database))
     subsetter.populate(text=text + "，。！？、；：“”‘’（）《》…—· ")
     subsetter.subset(font)
     rename(font)

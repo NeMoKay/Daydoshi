@@ -1,30 +1,13 @@
-import argparse
 import re
 import subprocess
 import tempfile
 import wave
-from pathlib import Path
 
 import numpy as np
 import parselmouth
 import sherpa_onnx
-from parselmouth.praat import call
-from pypinyin import lazy_pinyin
 
-from build_audio import (
-    SPEAKER,
-    Listener,
-    first_halves,
-    heard_score,
-    open_voice,
-    read_lexicon,
-    save,
-    syllables,
-    trim,
-    word_key,
-    write_lexicon,
-)
-from word_source import load_words
+from build_audio import heard_score, syllables
 
 INITIALS = (
     "zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l", "g", "k",
@@ -38,23 +21,11 @@ MARKS = {
     "u": "ūúǔù",
     "ü": "ǖǘǚǜ",
 }
-SPEEDS = (0.85, 0.75, 0.95, 0.7, 0.8, 0.9, 1.0)
 MIDDLE_PITCH = 200
 LOWEST_PITCH = 75
 HIGHEST_PITCH = 500
-SHAPES = {
-    "1": ((0, 10.6), (0.5, 10.6), (1, 10.4)),
-    "2": ((0, 5.2), (0.35, 5.6), (0.7, 8.2), (1, 11.2)),
-    "3": ((0, 5.0), (0.3, 2.2), (0.65, 1.2), (0.85, 2.2), (1, 4.2)),
-    "4": ((0, 11.8), (0.25, 11.4), (0.65, 7.0), (1, 1.6)),
-}
-LOW_THIRD = ((0, 5.4), (0.4, 2.8), (1, 1.8))
-NEUTRAL_START = {"1": 6.0, "2": 7.0, "3": 8.0, "4": 3.0}
 TONE_WEIGHT = 1.5
-NATURAL_BONUS = 0.1
 PERFECT = 1 + TONE_WEIGHT
-ENOUGH_TRIES = 7
-NEUTRAL_LENGTH = 0.65
 CHANGEABLE_TONES = {"不": "4", "一": "1"}
 ALL_VARIANTS_LIMIT = 2
 LINE_POINTS = 10
@@ -212,9 +183,9 @@ def fits(tone, line):
     return True
 
 
-def right_shapes(samples, rate, tones):
+def right_shapes(samples, rate, tones, shift=0):
     sound = parselmouth.Sound(np.asarray(samples, dtype=float), rate)
-    track = pitch_track(sound)
+    track = [(time, height + shift) for time, height in pitch_track(sound)]
     spans = syllable_spans(sound, len(tones), track)
     if spans is None:
         return 0
@@ -225,63 +196,6 @@ def right_shapes(samples, rate, tones):
         places = start + (end - start) * np.linspace(0.05, 0.95, LINE_POINTS)
         right += bool(fits(tone, np.interp(places, times, heights)))
     return right / len(tones)
-
-
-def tone_points(tones, index):
-    tone = tones[index]
-    if tone == "5":
-        level = NEUTRAL_START.get(tones[index - 1] if index else "", 6.0)
-        return ((0, level), (1, level - 1.5))
-    if tone == "3" and index < len(tones) - 1:
-        return LOW_THIRD
-    return SHAPES[tone]
-
-
-def light(samples, rate):
-    sound = parselmouth.Sound(np.asarray(samples, dtype=float), rate)
-    manipulation = call(
-        sound, "To Manipulation", 0.005, LOWEST_PITCH, HIGHEST_PITCH
-    )
-    durations = call("Create DurationTier", "short", 0, sound.duration)
-    call(durations, "Add point", sound.duration / 2, NEUTRAL_LENGTH)
-    call([manipulation, durations], "Replace duration tier")
-    pitch = call(manipulation, "Extract pitch tier")
-    call(pitch, "Remove points between", 0, sound.duration)
-    for position, height in tone_points("5", 0):
-        level = MIDDLE_PITCH * 2 ** (height / 12)
-        call(pitch, "Add point", sound.duration * position, level)
-    call([manipulation, pitch], "Replace pitch tier")
-    result = call(manipulation, "Get resynthesis (overlap-add)")
-    return trim(result.values[0], rate)
-
-
-def with_tones(samples, rate, tones):
-    sound = parselmouth.Sound(np.asarray(samples, dtype=float), rate)
-    spans = syllable_spans(sound, len(tones), pitch_track(sound))
-    if spans is None:
-        return None
-    manipulation = call(
-        sound, "To Manipulation", 0.005, LOWEST_PITCH, HIGHEST_PITCH
-    )
-    tier = call("Create PitchTier", "tones", 0, sound.duration)
-    for index, (start, end) in enumerate(spans):
-        for position, height in tone_points(tones, index):
-            moment = start + (end - start) * position
-            call(tier, "Add point", moment, MIDDLE_PITCH * 2 ** (height / 12))
-    call([manipulation, tier], "Replace pitch tier")
-    result = call(manipulation, "Get resynthesis (overlap-add)")
-    return result.values[0]
-
-
-def candidates(voice, key):
-    for speed in SPEEDS:
-        for text in (f"{key}。", f"{key}，{key}。", f"{key}！"):
-            audio = voice.generate(text, sid=SPEAKER, speed=speed)
-            sound = np.array(audio.samples)
-            if "，" in text:
-                yield from first_halves(sound, audio.sample_rate)[:2]
-            else:
-                yield trim(sound, audio.sample_rate)
 
 
 def read_sound(path):
@@ -308,7 +222,7 @@ class Judge:
             for sign, (_, tone, _) in zip(word["hanzi"], self.written)
         ).ljust(len(self.tones), "5")
 
-    def score(self, sound, rate):
+    def score(self, sound, rate, shift=0):
         heard = self.listener.hear(sound, rate)
         words = max(
             heard_score(self.written, heard), heard_score(self.spoken, heard)
@@ -318,101 +232,6 @@ class Judge:
         if len(tones) == len(self.tones):
             triples = zip(tones, self.tones, self.dictionary_tones)
             same = sum(tone in right for tone, *right in triples) / len(tones)
-        shapes = right_shapes(sound, rate, self.tones)
+        shapes = right_shapes(sound, rate, self.tones, shift)
         total = words + TONE_WEIGHT * (same + shapes) / 2
         return total, heard, tones, shapes
-
-
-def plain_syllable(word):
-    return syllables(word["pinyin_numbered"])[0][0]
-
-
-def neutral_sound(voice, listener, word, key):
-    wanted = plain_syllable(word)
-    first = None
-    for natural in candidates(voice, key):
-        sound = light(natural, voice.sample_rate)
-        heard = listener.hear(natural, voice.sample_rate)
-        if first is None:
-            first = (sound, heard)
-        if lazy_pinyin(heard, v_to_u=False) == [wanted]:
-            return sound, heard
-    return first
-
-
-def improve(voice, judge, key, best):
-    for tried, natural in enumerate(candidates(voice, key), start=1):
-        rate = voice.sample_rate
-        options = [(natural, NATURAL_BONUS)]
-        fixed = with_tones(natural, rate, judge.tones)
-        if fixed is not None:
-            options.append((fixed, 0))
-        for sound, bonus in options:
-            score, heard, tones, shapes = judge.score(sound, rate)
-            if score + bonus > best[0]:
-                best = (score + bonus, sound, heard, tones, shapes)
-        if best[0] >= PERFECT:
-            break
-        if tried >= ENOUGH_TRIES and best[4] == 1 and best[0] >= TONE_WEIGHT:
-            break
-    return best
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--hsk", type=Path, required=True)
-    parser.add_argument("--voice", type=Path, required=True)
-    parser.add_argument("--listener", type=Path, required=True)
-    parser.add_argument("--tone-listener", type=Path, required=True)
-    parser.add_argument("--work-dir", type=Path, required=True)
-    parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--part", type=int, default=0)
-    parser.add_argument("--parts", type=int, default=1)
-    options = parser.parse_args()
-
-    words = load_words(options.hsk)
-    work_dir = options.work_dir / f"tones-{options.part}"
-    work_dir.mkdir(parents=True, exist_ok=True)
-    options.output.mkdir(parents=True, exist_ok=True)
-    lexicon = work_dir / "lexicon.txt"
-    write_lexicon(lexicon, words, read_lexicon(options.voice / "lexicon-zh.txt"))
-    voice = open_voice(options.voice, lexicon, 2)
-    listener = Listener(options.listener, 1)
-    tone_listener = ToneListener(options.tone_listener, work_dir)
-
-    report = work_dir / "report.tsv"
-    done = set()
-    if report.exists():
-        lines = report.read_text(encoding="utf-8").splitlines()
-        done = {int(line.split("\t")[0]) for line in lines}
-    selected = list(enumerate(words))[options.part :: options.parts]
-    with report.open("a", encoding="utf-8") as log:
-        for index, word in selected:
-            if word["no"] in done:
-                continue
-            judge = Judge(listener, tone_listener, word)
-            target = options.output / f"{word['no']}.m4a"
-            if judge.tones == "5":
-                found = neutral_sound(voice, listener, word, word_key(index))
-                save(found[0], voice.sample_rate, target)
-                row = [word["no"], word["hanzi"], 5, "", "", found[1], "", "", 1]
-                log.write("\t".join(str(value) for value in row) + "\n")
-                log.flush()
-                continue
-            sound, rate = read_sound(options.source / f"{word['no']}.m4a")
-            before, heard, tones, shapes = judge.score(sound, rate)
-            best = (before + NATURAL_BONUS, None, heard, tones, shapes)
-            if before < PERFECT:
-                best = improve(voice, judge, word_key(index), best)
-            if best[1] is not None:
-                save(best[1], voice.sample_rate, target)
-            row = [word["no"], word["hanzi"], judge.tones, f"{before:.2f}"]
-            row += [f"{best[0]:.2f}", *best[2:4], f"{best[4]:.2f}"]
-            row.append(int(best[1] is not None))
-            log.write("\t".join(str(value) for value in row) + "\n")
-            log.flush()
-
-
-if __name__ == "__main__":
-    main()

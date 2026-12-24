@@ -387,7 +387,7 @@ class _ExamQuestionView extends StatelessWidget {
         if (asset != null)
           ListeningButtons(asset: asset, size: 84)
         else
-          HanziTiles(word: question.word!, cell: 112),
+          HanziTiles(word: question.word!, cell: 104),
         const SizedBox(height: 14),
         Text(
           question.part == ExamPart.phraseByEar
@@ -396,19 +396,52 @@ class _ExamQuestionView extends StatelessWidget {
           style: AppText.heading(context, size: 20),
         ),
         const SizedBox(height: 18),
-        for (final (index, option) in question.options.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _ExamOption(
-              number: index + 1,
-              text: option,
-              chosen: question.chosen == index,
-              onPressed: () {
-                onChoose(index);
-              },
+        _ExamOptions(question: question, onChoose: onChoose),
+      ],
+    );
+  }
+}
+
+class _ExamOptions extends StatelessWidget {
+  const _ExamOptions({required this.question, required this.onChoose});
+
+  static const int _columns = 2;
+  static const double _gap = 12;
+
+  final ExamQuestion question;
+  final ValueChanged<int> onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = question.options.length;
+    return Column(
+      spacing: _gap,
+      children: [
+        for (var start = 0; start < count; start += _columns)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _gap,
+              children: [
+                for (var index = start; index < start + _columns; index += 1)
+                  Expanded(
+                    child: index < count ? _option(index) : const SizedBox(),
+                  ),
+              ],
             ),
           ),
       ],
+    );
+  }
+
+  Widget _option(int index) {
+    return _ExamOption(
+      number: index + 1,
+      text: question.options[index],
+      chosen: question.chosen == index,
+      onPressed: () {
+        onChoose(index);
+      },
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../analysis/sentence_part.dart';
 import '../word.dart';
 import '../word_example.dart';
 import 'gap_exercise.dart';
@@ -149,15 +150,19 @@ class MockExam {
     required Iterable<Word> pool,
     required Random random,
   }) {
-    final others = <String>{};
+    final others = <Word>[];
     final mixed = pool.toList()..shuffle(random);
+    mixed.sort((left, right) {
+      return _strangeness(word, left).compareTo(_strangeness(word, right));
+    });
     for (final other in mixed) {
-      final distinct =
-          other.gloss != word.gloss &&
-          other.hanzi != word.hanzi &&
-          other.pinyin != word.pinyin;
-      if (distinct) {
-        others.add(other.gloss);
+      final repeated = [word, ...others].any((option) {
+        return option.sharesSenseWith(other) ||
+            option.hanzi == other.hanzi ||
+            option.pinyin == other.pinyin;
+      });
+      if (!repeated) {
+        others.add(other);
       }
       if (others.length == optionCount - 1) {
         break;
@@ -166,13 +171,22 @@ class MockExam {
     if (others.length < optionCount - 1) {
       return null;
     }
-    final options = [word.gloss, ...others]..shuffle(random);
+    final options = [
+      for (final option in [word, ...others]) option.gloss,
+    ]..shuffle(random);
     return ExamQuestion.choice(
       part: part,
       options: options,
       answer: options.indexOf(word.gloss),
       word: word,
     );
+  }
+
+  static int _strangeness(Word word, Word other) {
+    final kind = WordKind.parse(word.kinds).first;
+    final sameKind = WordKind.parse(other.kinds).first == kind;
+    final sameLength = word.hanzi.length == other.hanzi.length;
+    return (sameKind ? 0 : 2) + (sameLength ? 0 : 1);
   }
 
   static ExamQuestion? phraseQuestion({

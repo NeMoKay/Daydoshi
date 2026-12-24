@@ -7,6 +7,7 @@ import sqlite3
 import unicodedata
 from pathlib import Path
 
+from sign_parts import write_sign_parts
 from word_source import COLLECTION_LEVEL, HSK_LEVELS, load_collections, load_words
 
 MAX_SENSES = 6
@@ -99,6 +100,20 @@ CREATE TABLE strokes(
     hanzi TEXT PRIMARY KEY,
     outlines TEXT NOT NULL,
     medians TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE signs(
+    sign TEXT PRIMARY KEY,
+    parts TEXT NOT NULL,
+    strokes TEXT NOT NULL,
+    meaning TEXT NOT NULL,
+    sound TEXT NOT NULL,
+    reading TEXT NOT NULL,
+    likeness INTEGER NOT NULL,
+    note TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE sign_parts(
+    part TEXT PRIMARY KEY,
+    name TEXT NOT NULL
 ) WITHOUT ROWID;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
@@ -393,6 +408,7 @@ def main():
     parser.add_argument("--bkrs", type=Path, required=True)
     parser.add_argument("--characters", type=Path, required=True)
     parser.add_argument("--strokes", type=Path, required=True)
+    parser.add_argument("--parts", type=Path, required=True)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     options = parser.parse_args()
@@ -413,6 +429,9 @@ def main():
     write_words(db, words, translations, examples)
     characters = read_characters(options.characters, words)
     stroke_count = write_strokes(db, options.strokes, characters)
+    sign_count, nameless = write_sign_parts(
+        db, options.parts, folder / "signs", characters
+    )
     topics = read_topics(folder / "topics.txt", words)
     write_topics(db, add_word_topics(folder / "topics_hsk5.txt", words, topics))
     write_collections(db, load_collections(words))
@@ -430,6 +449,7 @@ def main():
     print(
         f"Слов: {len(words)}, статей словаря: {dictionary_size}, "
         f"иероглифов с чертами: {stroke_count}, "
+        f"с разбором: {sign_count}, частей без названия: {''.join(nameless)}, "
         f"база: {database_path.stat().st_size // 1024} КБ, "
         f"сжато: {len(packed) // 1024} КБ"
     )

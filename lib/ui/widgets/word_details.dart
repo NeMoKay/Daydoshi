@@ -13,6 +13,7 @@ import 'level_badge.dart';
 import 'list_actions.dart';
 import 'neutral_note.dart';
 import 'pressable.dart';
+import 'sign_breakdown_section.dart';
 import 'word_cover.dart';
 import 'writing_practice.dart';
 
@@ -59,7 +60,8 @@ class StudyWordPanel extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         WordButtons(word: word),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
+        SignBreakdownSection(word: word),
         for (final example in controller.examplesFor(word))
           ExampleCard(example: example, word: word),
       ],
