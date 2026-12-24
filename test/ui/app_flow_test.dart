@@ -400,22 +400,67 @@ void main() {
     await close(tester, app);
   });
 
-  testWidgets('чтение включает перевод и пиньинь и озвучивает подряд', (
+  testWidgets('история показывает перевод, пиньинь и пробелы и звучит подряд', (
     tester,
   ) async {
     final app = await launch(tester);
     await openTab(tester, HomeTab.library);
     await press(tester, find.bySemanticsLabel(RegExp('^HSK 1,')));
     await press(tester, find.text('Семья и люди'));
-    await tester.tap(tip('Почитать фразы со словами списка'));
+    await tester.tap(tip('История со словами списка'));
     await tester.pumpAndSettle();
+    expect(find.text('我家有五个人。'), findsOneWidget);
+    expect(find.text('В моей семье пять человек.'), findsNothing);
     await tester.tap(find.text('Перевод'));
     await tester.tap(find.text('Пиньинь'));
     await tester.tap(find.text('Пробелы'));
     await tester.pumpAndSettle();
+    expect(find.text('В моей семье пять человек.'), findsOneWidget);
+    expect(find.text('我 家 有 五 个 人。'), findsOneWidget);
+    expect(find.textContaining('Wǒ jiā yǒu wǔ gè rén.'), findsOneWidget);
+    final list = app.storage.controller.topicLists(1).first;
+    final text = app.storage.controller.texts.textsFor(list).first;
     await tester.tap(find.text('слушать подряд'));
     await tester.pumpAndSettle();
-    expect(app.services.speaker.played, hasLength(8));
+    expect(app.services.speaker.played, hasLength(text.sentences.length));
+    await tester.tap(find.text('Новая история'));
+    await tester.pumpAndSettle();
+    expect(find.text('我 家 有 五 个 人。'), findsNothing);
+    await close(tester, app);
+  });
+
+  testWidgets('предложение истории разбирается по словам', (tester) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel(RegExp('^HSK 1,')));
+    await press(tester, find.text('Семья и люди'));
+    await tester.tap(tip('История со словами списка'));
+    await tester.pumpAndSettle();
+    await tester.tap(tip('Разобрать предложение 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Разбор по словам'), findsOneWidget);
+    expect(find.text('爸爸'), findsOneWidget);
+    expect(find.textContaining('Уточняет слово 爸爸'), findsOneWidget);
+    await close(tester, app);
+  });
+
+  testWidgets('вставленный текст делится на предложения и объясняется', (
+    tester,
+  ) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.search);
+    await press(tester, find.textContaining('Разобрать предложение'));
+    await tester.enterText(
+      find.byType(TextField).last,
+      '1. 我把钥匙忘在家里了。\nЯ забыл ключи дома.\n2. 他比我大两岁。',
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(find.text('Разбор по словам'), findsOneWidget);
+    expect(find.text('钥匙'), findsOneWidget);
+    expect(find.text('прямое дополнение'), findsOneWidget);
+    await tester.tap(find.text('他比我大两岁。'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('кого сравнивают'), findsOneWidget);
     await close(tester, app);
   });
 

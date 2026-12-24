@@ -17,7 +17,7 @@ import '../widgets/mode_icon.dart';
 import '../widgets/neutral_note.dart';
 import '../widgets/pressable.dart';
 import '../widgets/word_details.dart';
-import 'reading_screen.dart';
+import 'story_screen.dart';
 import 'training_screen.dart';
 
 Future<void> openWordList(BuildContext context, WordList list) {
@@ -296,13 +296,13 @@ class _ListToolbar extends StatelessWidget {
         const Spacer(),
         RoundIconButton(
           icon: AppIcons.starFour,
-          tooltip: 'Почитать фразы со словами списка',
+          tooltip: 'История со словами списка',
           color: palette.highlight,
           foreground: palette.onHighlight,
           onPressed: list.words.isEmpty
               ? null
               : () {
-                  openReading(context, list);
+                  openStory(context, list);
                 },
         ),
         const SizedBox(width: 8),

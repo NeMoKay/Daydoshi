@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 
 import '../data/content_repository.dart';
@@ -21,6 +19,7 @@ import '../domain/word_import.dart';
 import '../domain/word_list.dart';
 import '../domain/word_segmenter.dart';
 import '../domain/writing_exercise.dart';
+import 'text_studio.dart';
 
 class LevelProgress {
   const LevelProgress({
@@ -76,7 +75,6 @@ class StudyController extends ChangeNotifier {
 
   static const List<int> levels = [1, 2, 3, 4];
   static const int examplesPerWord = 4;
-  static const int readingSize = 8;
 
   final ContentRepository _content;
   final ProgressRepository _progress;
@@ -86,6 +84,12 @@ class StudyController extends ChangeNotifier {
   late final Map<int, Word> _wordsById;
   late final Set<String> _strokeCharacters;
   late final WordSegmenter _segmenter;
+  late final TextStudio texts = TextStudio(
+    content: _content,
+    words: _wordsById.values.toList(),
+    examplesFor: examplesFor,
+    examples: _words.map(_exampleOf),
+  );
   late final List<WordList> _topicLists;
   late final List<WordList> _levelLists;
   late ProgressBook _book;
@@ -572,20 +576,6 @@ class StudyController extends ChangeNotifier {
       translation: word.exampleTranslation,
       parts: _segmenter.split(word.exampleChinese),
     );
-  }
-
-  List<WordExample> readingFor(WordList list, {required int variant}) {
-    final examples = <String, WordExample>{};
-    for (final word in list.words) {
-      final found = word.isOwn ? examplesFor(word) : [_exampleOf(word)];
-      for (final example in found) {
-        examples.putIfAbsent(example.chinese, () {
-          return example;
-        });
-      }
-    }
-    final shuffled = examples.values.toList()..shuffle(Random(variant));
-    return shuffled.take(readingSize).toList();
   }
 
   List<DictionaryEntry> search(String query) {

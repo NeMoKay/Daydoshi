@@ -201,10 +201,13 @@ void main() {
       await press(tester, find.text('爸爸'));
       await capture(tester, '${name}_18_word');
       await press(tester, tip('Закрыть'));
-      await press(tester, tip('Почитать фразы со словами списка'));
+      await press(tester, tip('История со словами списка'));
       await press(tester, find.text('Перевод'));
       await press(tester, find.text('Пиньинь'));
-      await capture(tester, '${name}_19_phrases');
+      await capture(tester, '${name}_19_story');
+      await press(tester, tip('Разобрать предложение 2'));
+      await capture(tester, '${name}_25_analysis');
+      await press(tester, tip('Назад'));
       await press(tester, tip('Назад'));
       await press(tester, tip('Назад'));
       await press(tester, tip('Назад'));

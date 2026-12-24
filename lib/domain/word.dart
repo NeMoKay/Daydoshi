@@ -9,6 +9,7 @@ class Word {
     this.exampleChinese = '',
     this.examplePinyin = '',
     this.exampleTranslation = '',
+    this.kinds = '',
   });
 
   static const int ownLevel = 0;
@@ -26,6 +27,7 @@ class Word {
   final String exampleChinese;
   final String examplePinyin;
   final String exampleTranslation;
+  final String kinds;
 
   bool get isOwn {
     return level == ownLevel;

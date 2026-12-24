@@ -263,17 +263,6 @@ void main() {
     }
   });
 
-  test('чтение берёт фразы списка и меняется по кнопке', () {
-    final list = storage.controller.topicLists(1).first;
-    final first = storage.controller.readingFor(list, variant: 1);
-    final second = storage.controller.readingFor(list, variant: 2);
-    expect(first, hasLength(8));
-    expect(
-      first.map((example) => example.wordId),
-      isNot(second.map((example) => example.wordId)),
-    );
-  });
-
   test('слово без черт не попадает в тренировку написания', () {
     const word = Word(
       id: 5000000,

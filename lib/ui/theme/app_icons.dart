@@ -18,6 +18,7 @@ class AppIcons {
   static const IconData caretRight = IconData(0xe13a, fontFamily: _light);
   static const IconData check = IconData(0xe182, fontFamily: _light);
   static const IconData checkBold = IconData(0xe182, fontFamily: _bold);
+  static const IconData copy = IconData(0xe1ca, fontFamily: _light);
   static const IconData dotsThree = IconData(0xe1fe, fontFamily: _light);
   static const IconData downloadSimple = IconData(0xe20c, fontFamily: _light);
   static const IconData funnel = IconData(0xe266, fontFamily: _light);

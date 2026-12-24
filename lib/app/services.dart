@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/pronunciation.dart';
 import '../domain/syllable.dart';
+import '../domain/story.dart';
 import '../domain/word.dart';
 import '../domain/word_example.dart';
 
@@ -13,6 +14,10 @@ class SpeechAssets {
       return null;
     }
     return 'assets/audio/words/${word.id}.m4a';
+  }
+
+  static String storyLine(Story story, int number) {
+    return 'assets/audio/stories/${story.id}_$number.m4a';
   }
 
   static String example(WordExample example) {

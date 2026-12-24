@@ -35,6 +35,7 @@ flutter:
     - assets/data/
     - assets/audio/words/
     - assets/audio/examples/
+    - assets/audio/stories/
     - assets/speech/
     - assets/licenses/
   fonts:

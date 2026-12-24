@@ -13,7 +13,9 @@
 - Озвучка всех слов и примеров.
 - Проверка произношения через микрофон: отдельно звук и отдельно тон каждого слога, с рисунком нужного и услышанного тона.
 - Свои списки: из поиска, вставкой текста или из файла.
-- Чтение фраз со словами списка, прописи в PDF.
+- Истории со словами любого списка: 93 готовых текста, у каждого озвучка. Перевод, пиньинь и пробелы между словами включаются отдельно.
+- Разбор предложения: у каждого слова часть речи, роль и объяснение, дальше порядок слов и конструкции с примерами. Разобрать можно и свой текст, если вставить его в поле.
+- Прописи в PDF.
 - Словарь на 97 тысяч статей: поиск по иероглифам, пиньиню и русскому переводу.
 - Цель на день, прогресс по уровням, статистика.
 - Перенос прогресса файлом: «настройки» → «Сохранить в файл» и «Загрузить из файла».
@@ -22,7 +24,9 @@
 Что стоит знать о содержимом:
 
 - Короткие переводы слов и русские переводы примеров составила нейросеть. Переводы слов сверены с Большим китайско-русским словарём. Человек их не проверял.
-- Голос синтезированный, а не диктор.
+- Истории и их переводы тоже написала нейросеть.
+- Разбор предложений работает по правилам, без нейросети, и в сложных фразах ошибается. Для своего текста без перевода показан только дословный.
+- Голос синтезированный, а не диктор. Тон каждого слова проверен по высоте голоса, почти все неверные исправлены. Тоны внутри примеров и историй так не проверялись.
 - Оценка произношения приблизительная: это помощник, а не экзаменатор.
 
 ## Как поставить
@@ -66,14 +70,14 @@ flutter test tool/screenshots/screens_test.dart
 
 | Папка | Что внутри |
 |---|---|
-| `lib/domain` | Слова, повторения, урок, поиск. Не зависит от интерфейса |
+| `lib/domain` | Слова, повторения, урок, поиск, разбор предложений. Не зависит от интерфейса |
 | `lib/data` | Чтение словаря и сохранение прогресса в SQLite |
 | `lib/app` | Связь логики с интерфейсом |
 | `lib/platform` | Звук, микрофон, оценка речи, файлы |
 | `lib/documents` | Прописи в PDF |
 | `lib/ui` | Экраны и темы |
 | `lib/preview` | Запуск в браузере для просмотра, без микрофона |
-| `tool/content` | Переводы, темы, сборка базы, озвучки, шрифтов и иконки |
+| `tool/content` | Переводы, темы, истории, сборка базы, озвучки, шрифтов и иконки |
 
 База, озвучка и шрифт собираются так (исходники скачиваются отдельно):
 
@@ -81,6 +85,9 @@ flutter test tool/screenshots/screens_test.dart
 python3 tool/content/build_content.py --hsk hsk3_words.json --characters hsk3_chars.json --strokes graphics.txt --cedict cedict.txt.gz --bkrs dabkrs.gz --work-dir build --output assets/data/content.db.gz
 python3 tool/content/build_audio.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio
 python3 tool/content/fix_tones.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --tone-listener assets/speech --work-dir build/audio --source assets/audio/words --output assets/audio/words
+python3 tool/content/build_stories.py --hsk hsk3_words.json --work-dir build --database assets/data/content.db.gz
+gunzip -c assets/data/content.db.gz > content.db
+python3 tool/content/build_story_audio.py --hsk hsk3_words.json --database content.db --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio/stories
 python3 tool/content/build_text_font.py --source Geologica.ttf --output assets/fonts
 ```
 

@@ -3,6 +3,7 @@ import 'package:sqlite3/common.dart';
 import '../domain/dictionary_entry.dart';
 import '../domain/dictionary_ranking.dart';
 import '../domain/pinyin.dart';
+import '../domain/story.dart';
 import '../domain/strokes.dart';
 import '../domain/word.dart';
 import '../domain/word_list.dart';
@@ -21,6 +22,22 @@ class ContentRepository {
   List<Word> loadWords() {
     final rows = _database.select('SELECT * FROM words ORDER BY id');
     return [for (final row in rows) _wordFrom(row)];
+  }
+
+  List<Word> loadExtraWords() {
+    final rows = _database.select('SELECT * FROM extra_words');
+    return [
+      for (final row in rows)
+        Word(
+          id: Word.ownIdFor(row['hanzi'] as String, row['pinyin'] as String),
+          hanzi: row['hanzi'] as String,
+          traditional: row['hanzi'] as String,
+          pinyin: row['pinyin'] as String,
+          level: Word.ownLevel,
+          gloss: row['gloss'] as String,
+          kinds: row['kinds'] as String,
+        ),
+    ];
   }
 
   List<WordList> loadTopicLists(List<Word> words) {
@@ -47,6 +64,33 @@ class ContentRepository {
       list.words.add(wordsById[row['id']]!);
     }
     return lists.values.toList();
+  }
+
+  List<Story> loadStories() {
+    final stories = <int, Story>{};
+    for (final row in _database.select('SELECT * FROM stories ORDER BY id')) {
+      final id = row['id'] as int;
+      stories[id] = Story(
+        id: id,
+        listId: row['list_id'] as String,
+        title: row['title'] as String,
+        titleTranslation: row['title_translation'] as String,
+        level: row['level'] as int,
+        lines: [],
+      );
+    }
+    final rows = _database.select(
+      'SELECT * FROM story_lines ORDER BY story_id, position',
+    );
+    for (final row in rows) {
+      stories[row['story_id']]!.lines.add(
+        StoryLine(
+          chinese: row['chinese'] as String,
+          translation: row['translation'] as String,
+        ),
+      );
+    }
+    return stories.values.toList();
   }
 
   Set<String> loadStrokeCharacters() {
@@ -180,6 +224,7 @@ class ContentRepository {
       exampleChinese: row['example_zh'] as String,
       examplePinyin: row['example_pinyin'] as String,
       exampleTranslation: row['example_translation'] as String,
+      kinds: row['kinds'] as String,
     );
   }
 
