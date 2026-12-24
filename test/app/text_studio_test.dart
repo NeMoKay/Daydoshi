@@ -49,7 +49,7 @@ void main() {
     };
     final recorded = {
       for (final file in Directory('assets/audio/stories').listSync())
-        file.path,
+        'assets/audio/stories/${file.uri.pathSegments.last}',
     };
     expect(recorded, expected);
   });
