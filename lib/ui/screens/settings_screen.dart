@@ -383,9 +383,15 @@ class _AboutState extends State<_About> {
         '(hanzidrill.com/open-data), CC BY 4.0.',
     'Словарь: Большой китайско-русский словарь (bkrs.info).',
     'Отбор слов словаря и традиционные формы: CC-CEDICT, CC BY-SA 4.0.',
-    'Порядок черт: Make Me a Hanzi, Arphic Public License.',
-    'Озвучка: синтезатор Kokoro, Apache 2.0.',
+    'Порядок черт и части иероглифов: Make Me a Hanzi, '
+        'Arphic Public License и LGPL 3.0.',
+    'Живая озвучка слов: Audio-CMN (Chen Wang, Yue Tan, Nicolas Vion, '
+        'Hugo Pierre Lopez) и записи Luilui6666 из Lingua Libre, '
+        'CC BY-SA 4.0. Записи обрезаны и выровнены по громкости.',
+    'Остальная озвучка: синтезатор Kokoro, Apache 2.0.',
     'Проверка произношения: sherpa-onnx и модель Zipformer, Apache 2.0.',
+    'Перевод текста: opus-mt от Helsinki-NLP, CC BY 4.0 и Apache 2.0; '
+        'ONNX Runtime, MIT.',
     'Шрифты: Geologica, Dela Gothic One и сокращённый LXGW WenKai, '
         'лицензия OFL.',
     'Значки: Phosphor Icons, MIT.',
