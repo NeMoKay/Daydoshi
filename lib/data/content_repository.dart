@@ -6,6 +6,7 @@ import '../domain/pinyin.dart';
 import '../domain/story.dart';
 import '../domain/strokes.dart';
 import '../domain/word.dart';
+import '../domain/word_collection.dart';
 import '../domain/word_list.dart';
 
 class ContentRepository {
@@ -64,6 +65,47 @@ class ContentRepository {
       list.words.add(wordsById[row['id']]!);
     }
     return lists.values.toList();
+  }
+
+  List<WordCollection> loadCollections(List<Word> words) {
+    final wordsById = {for (final word in words) word.id: word};
+    final rows = _database.select('''
+      SELECT
+        collections.code, collections.title,
+        collection_lists.id AS list_id, collection_lists.title AS list_title,
+        collection_words.word_id
+      FROM collection_words
+      JOIN collection_lists ON collection_lists.id = collection_words.list_id
+      JOIN collections ON collections.code = collection_lists.collection
+      ORDER BY
+        collections.position, collection_lists.position,
+        collection_words.position
+    ''');
+    final collections = <String, WordCollection>{};
+    final lists = <String, WordList>{};
+    for (final row in rows) {
+      final code = row['code'] as String;
+      final collection = collections.putIfAbsent(code, () {
+        return WordCollection(
+          code: code,
+          title: row['title'] as String,
+          sections: [],
+        );
+      });
+      final listId = row['list_id'] as String;
+      final list = lists.putIfAbsent(listId, () {
+        final section = WordList(
+          id: listId,
+          title: row['list_title'] as String,
+          level: Word.collectionLevel,
+          words: [],
+        );
+        collection.sections.add(section);
+        return section;
+      });
+      list.words.add(wordsById[row['word_id']]!);
+    }
+    return collections.values.toList();
   }
 
   List<Story> loadStories() {

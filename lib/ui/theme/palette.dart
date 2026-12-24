@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/study_settings.dart';
+import 'folder_colors.dart';
 
 class Palette extends ThemeExtension<Palette> {
   const Palette({
@@ -10,9 +11,6 @@ class Palette extends ThemeExtension<Palette> {
     required this.surfaceMuted,
     required this.text,
     required this.textMuted,
-    required this.header,
-    required this.headerEnd,
-    required this.onHeader,
     required this.accent,
     required this.onAccent,
     required this.highlight,
@@ -35,45 +33,49 @@ class Palette extends ThemeExtension<Palette> {
     required this.page,
     required this.rowLine,
     required this.tones,
+    required this.shade,
+    required this.shadeStrength,
+    required this.rim,
+    required this.seal,
+    required this.onSeal,
+    required this.danger,
+    required this.papers,
   });
 
   static const Palette mint = Palette(
     isDaydoshi: false,
-    background: Color(0xFFEDEDF1),
+    background: Color(0xFFE4F4EE),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFE9EBF1),
-    text: Color(0xFF0C0C0E),
-    textMuted: Color(0xFF6B6D76),
-    header: Color(0xFFB4EECE),
-    headerEnd: Color(0xFFB4EECE),
-    onHeader: Color(0xFF0C0C0E),
-    accent: Color(0xFF2FBE52),
+    surfaceMuted: Color(0xFFE2F1EB),
+    text: Color(0xFF0A2C2A),
+    textMuted: Color(0xFF4C6B66),
+    accent: Color(0xFF0B7F55),
     onAccent: Color(0xFFFFFFFF),
-    highlight: Color(0xFFFBD526),
-    onHighlight: Color(0xFF0C0C0E),
-    strong: Color(0xFF000000),
+    highlight: Color(0xFFFFC938),
+    onHighlight: Color(0xFF2A1E00),
+    strong: Color(0xFF0B3B39),
     onStrong: Color(0xFFFFFFFF),
-    training: Color(0xFFC0C6D7),
-    wrong: Color(0xFFE9DBFE),
-    onWrong: Color(0xFF0C0C0E),
-    right: Color(0xFFB7FECB),
-    onRight: Color(0xFF0C0C0E),
-    track: Color(0xFFDEE1E8),
+    training: Color(0xFFBDE8DA),
+    wrong: Color(0xFFFF8A6E),
+    onWrong: Color(0xFF3A0B05),
+    right: Color(0xFF45D69D),
+    onRight: Color(0xFF04291C),
+    track: Color(0xFFD2E8DF),
     wordCards: [
       Color(0xFFFFFFFF),
-      Color(0xFFFF9BC4),
-      Color(0xFF7BE9A5),
-      Color(0xFFD6B4F9),
-      Color(0xFFA5F3EC),
+      Color(0xFFFF9E88),
+      Color(0xFFFFD25A),
+      Color(0xFFC3B0FF),
+      Color(0xFF8FE3F2),
     ],
-    onWordCard: Color(0xFF0C0C0E),
-    card: Color(0xFFD4D7E2),
-    cardButton: Color(0xFFEAECF2),
-    cardMark: Color(0xFFE6E8EF),
-    outline: Color(0xFFEDEFF4),
-    ink: Color(0xFF0070FF),
-    page: Color(0xFFF3F4F4),
-    rowLine: Color(0xFFA7B3C7),
+    onWordCard: Color(0xFF0A2C2A),
+    card: Color(0xFFFFFFFF),
+    cardButton: Color(0xFFFFFFFF),
+    cardMark: Color(0xFFD6EDE4),
+    outline: Color(0xFFD9ECE4),
+    ink: Color(0xFF1466E6),
+    page: Color(0xFFE4F4EE),
+    rowLine: Color(0xFFDCEDE6),
     tones: [
       Color(0xFFC62F3B),
       Color(0xFFA85400),
@@ -81,51 +83,134 @@ class Palette extends ThemeExtension<Palette> {
       Color(0xFF2F50C8),
       Color(0xFF5A6070),
     ],
+    shade: Color(0xFF063A33),
+    shadeStrength: 0.15,
+    rim: Color(0x00FFFFFF),
+    seal: Color(0xFFD23B2C),
+    onSeal: Color(0xFFFFF4E4),
+    danger: Color(0xFFBF2331),
+    papers: [
+      FolderColors(
+        folder: Color(0xFFEBA900),
+        pocket: Color(0xFFFFC938),
+        onPocket: Color(0xFF2A1E00),
+        sheet: Color(0xFFFFFFFF),
+        onSheet: Color(0xFF0A2C2A),
+      ),
+      FolderColors(
+        folder: Color(0xFFE2603F),
+        pocket: Color(0xFFFF8A6E),
+        onPocket: Color(0xFF3A0B05),
+        sheet: Color(0xFFFFFFFF),
+        onSheet: Color(0xFF0A2C2A),
+      ),
+      FolderColors(
+        folder: Color(0xFF12A06B),
+        pocket: Color(0xFF45D69D),
+        onPocket: Color(0xFF04291C),
+        sheet: Color(0xFFFFFFFF),
+        onSheet: Color(0xFF0A2C2A),
+      ),
+      FolderColors(
+        folder: Color(0xFF1D87B3),
+        pocket: Color(0xFF63C9EC),
+        onPocket: Color(0xFF04293A),
+        sheet: Color(0xFFFFFFFF),
+        onSheet: Color(0xFF0A2C2A),
+      ),
+      FolderColors(
+        folder: Color(0xFF7D5AD4),
+        pocket: Color(0xFFB9A0FC),
+        onPocket: Color(0xFF1E0F47),
+        sheet: Color(0xFFFFFFFF),
+        onSheet: Color(0xFF0A2C2A),
+      ),
+    ],
   );
 
   static const Palette daydoshi = Palette(
     isDaydoshi: true,
-    background: Color(0xFF121012),
-    surface: Color(0xFF1F1A1B),
-    surfaceMuted: Color(0xFF2E2627),
-    text: Color(0xFFF6EEE6),
-    textMuted: Color(0xFFAC9D97),
-    header: Color(0xFFB3161F),
-    headerEnd: Color(0xFF5C0D14),
-    onHeader: Color(0xFFFFF4E8),
-    accent: Color(0xFFD7232C),
+    background: Color(0xFF140B0E),
+    surface: Color(0xFF25161B),
+    surfaceMuted: Color(0xFF38242B),
+    text: Color(0xFFFBEFE2),
+    textMuted: Color(0xFFC4ABA2),
+    accent: Color(0xFFD42631),
     onAccent: Color(0xFFFFFFFF),
-    highlight: Color(0xFFF2B63C),
+    highlight: Color(0xFFF6BD45),
     onHighlight: Color(0xFF24180A),
-    strong: Color(0xFFF6EEE6),
-    onStrong: Color(0xFF1A1214),
-    training: Color(0xFF1B1012),
-    wrong: Color(0xFFD7232C),
+    strong: Color(0xFFFBEFE2),
+    onStrong: Color(0xFF25161B),
+    training: Color(0xFF1D0D12),
+    wrong: Color(0xFFD42631),
     onWrong: Color(0xFFFFFFFF),
-    right: Color(0xFFF2B63C),
+    right: Color(0xFFF6BD45),
     onRight: Color(0xFF24180A),
-    track: Color(0xFF3A3031),
+    track: Color(0xFF432C34),
     wordCards: [
-      Color(0xFFF3E3C6),
-      Color(0xFFF2B63C),
-      Color(0xFF1F1A1B),
-      Color(0xFFE8D2AC),
-      Color(0xFFFFF4E8),
+      Color(0xFFE23A3A),
+      Color(0xFFF0602F),
+      Color(0xFFC9202C),
+      Color(0xFFEF8A2B),
+      Color(0xFFD8323A),
     ],
     onWordCard: Color(0xFF24180A),
-    card: Color(0xFF2B1D1F),
-    cardButton: Color(0xFF3B2A2C),
-    cardMark: Color(0xFF4A3638),
-    outline: Color(0xFF4A3638),
-    ink: Color(0xFFF2B63C),
-    page: Color(0xFF181415),
-    rowLine: Color(0xFFD7232C),
+    card: Color(0xFF2B191F),
+    cardButton: Color(0xFF3D262E),
+    cardMark: Color(0xFF4F323C),
+    outline: Color(0xFF48303A),
+    ink: Color(0xFFF6BD45),
+    page: Color(0xFF140B0E),
+    rowLine: Color(0xFF3C272E),
     tones: [
       Color(0xFFFF8178),
       Color(0xFFFFB84D),
       Color(0xFF7FD893),
       Color(0xFF8DB8FF),
       Color(0xFFBDB0AA),
+    ],
+    shade: Color(0xFF000000),
+    shadeStrength: 0.5,
+    rim: Color(0x14FFDDB8),
+    seal: Color(0xFFE8392F),
+    onSeal: Color(0xFFFFF1DC),
+    danger: Color(0xFFFF8178),
+    papers: [
+      FolderColors(
+        folder: Color(0xFFB9801A),
+        pocket: Color(0xFFF6BD45),
+        onPocket: Color(0xFF24180A),
+        sheet: Color(0xFFFFF4E1),
+        onSheet: Color(0xFF2B1613),
+      ),
+      FolderColors(
+        folder: Color(0xFF8F1420),
+        pocket: Color(0xFFD42631),
+        onPocket: Color(0xFFFFFFFF),
+        sheet: Color(0xFFFFF4E1),
+        onSheet: Color(0xFF2B1613),
+      ),
+      FolderColors(
+        folder: Color(0xFFCDAE86),
+        pocket: Color(0xFFF6E3C5),
+        onPocket: Color(0xFF2B1613),
+        sheet: Color(0xFFD42631),
+        onSheet: Color(0xFFFFFFFF),
+      ),
+      FolderColors(
+        folder: Color(0xFF571737),
+        pocket: Color(0xFF85274F),
+        onPocket: Color(0xFFFFECF3),
+        sheet: Color(0xFFFFF4E1),
+        onSheet: Color(0xFF2B1613),
+      ),
+      FolderColors(
+        folder: Color(0xFF2C1A20),
+        pocket: Color(0xFF432A33),
+        onPocket: Color(0xFFF6BD45),
+        sheet: Color(0xFFFFF4E1),
+        onSheet: Color(0xFF2B1613),
+      ),
     ],
   );
 
@@ -148,9 +233,6 @@ class Palette extends ThemeExtension<Palette> {
   final Color surfaceMuted;
   final Color text;
   final Color textMuted;
-  final Color header;
-  final Color headerEnd;
-  final Color onHeader;
   final Color accent;
   final Color onAccent;
   final Color highlight;
@@ -173,12 +255,27 @@ class Palette extends ThemeExtension<Palette> {
   final Color page;
   final Color rowLine;
   final List<Color> tones;
+  final Color shade;
+  final double shadeStrength;
+  final Color rim;
+  final Color seal;
+  final Color onSeal;
+  final Color danger;
+  final List<FolderColors> papers;
+
+  Color get tile {
+    return isDaydoshi ? const Color(0xFF331E26) : const Color(0xFFF5FBF9);
+  }
 
   Color toneColor(int? tone) {
     if (tone == null) {
       return text;
     }
     return tones[tone - 1];
+  }
+
+  FolderColors paper(int index) {
+    return papers[index % papers.length];
   }
 
   Color textOn(Color background) {

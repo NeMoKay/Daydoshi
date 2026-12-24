@@ -33,19 +33,16 @@ class SentenceBlock extends StatelessWidget {
     final translated = sentence.translation.isNotEmpty;
     return Pressable(
       color: highlighted ? palette.surfaceMuted : palette.surface,
-      radius: 18,
+      radius: 22,
       selected: highlighted,
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 13),
       onPressed: onPressed,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 30,
-            child: Padding(
-              padding: EdgeInsets.only(top: size * 0.24),
-              child: Text('${sentence.number}', style: AppText.muted(context)),
-            ),
+          Padding(
+            padding: EdgeInsets.only(top: size * 0.2, right: 14),
+            child: _Number(value: sentence.number, strong: highlighted),
           ),
           Expanded(
             child: Column(
@@ -62,16 +59,13 @@ class SentenceBlock extends StatelessWidget {
                   TonedPinyin(pinyin: sentence.pinyin, size: 16),
                 ],
                 if (showsTranslation) ...[
-                  const SizedBox(height: 8),
-                  Divider(height: 1, color: palette.track),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 5),
                   Text(
                     translated
                         ? sentence.translation
                         : 'По словам: ${sentence.literal}',
-                    style: translated
-                        ? AppText.body(context)
-                        : AppText.muted(context),
+                    style: AppText.body(context)
+                        .copyWith(color: palette.textMuted),
                   ),
                 ],
               ],
@@ -79,6 +73,37 @@ class SentenceBlock extends StatelessWidget {
           ),
           if (button != null) ...[const SizedBox(width: 10), button],
         ],
+      ),
+    );
+  }
+}
+
+class _Number extends StatelessWidget {
+  const _Number({required this.value, required this.strong});
+
+  static const double _side = 28;
+
+  final int value;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Container(
+      width: _side,
+      height: _side,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: strong ? palette.highlight : palette.surfaceMuted,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        '$value',
+        style: AppText.muted(context).copyWith(
+          height: 1.1,
+          fontWeight: FontWeight.w700,
+          color: strong ? palette.onHighlight : palette.text,
+        ),
       ),
     );
   }

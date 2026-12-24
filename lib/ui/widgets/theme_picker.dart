@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/study_settings.dart';
+import '../scene/sea_look.dart';
+import '../scene/sea_scene.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 import 'pressable.dart';
@@ -54,6 +56,8 @@ class _ThemeCard extends StatelessWidget {
     required this.onPressed,
   });
 
+  static const double _height = 132;
+
   final String title;
   final Palette preview;
   final bool selected;
@@ -65,48 +69,62 @@ class _ThemeCard extends StatelessWidget {
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(
           color: selected ? palette.accent : palette.track,
-          width: selected ? 3 : 1,
+          width: selected ? 4 : 1,
         ),
       ),
       child: Pressable(
         onPressed: onPressed,
         color: preview.background,
+        radius: 26,
         selected: selected,
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                for (final color in [
-                  preview.header,
-                  preview.accent,
-                  preview.highlight,
-                  preview.surface,
-                ])
-                  Container(
-                    width: 26,
-                    height: 26,
-                    margin: const EdgeInsets.only(right: 6),
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
+        child: SizedBox(
+          height: _height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(
+                child: TickerMode(
+                  enabled: false,
+                  child: SeaScene(
+                    height: _height,
+                    look: SeaLook.of(preview, _noon),
+                    textWidth: 0,
+                    boatShare: 0.34,
+                    child: const SizedBox(),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 12,
+                bottom: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: preview.surface,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    title,
+                    style: AppText.body(context).copyWith(
+                      height: 1.2,
+                      fontWeight: FontWeight.w500,
+                      color: preview.text,
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: AppText.title(context)
-                  .copyWith(fontSize: 15, color: preview.text),
-            ),
-          ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  static final DateTime _noon = DateTime(2026, 6, 1, 12);
 }

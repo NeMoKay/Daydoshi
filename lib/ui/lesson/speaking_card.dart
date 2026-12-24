@@ -13,6 +13,7 @@ import '../widgets/pressable.dart';
 import '../widgets/progress_ring.dart';
 import '../widgets/tone_shape.dart';
 import 'meaning_card.dart';
+import 'voice_wave.dart';
 
 enum _Phase { ready, listening, thinking }
 
@@ -169,7 +170,7 @@ class _MicrophoneButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  static const double _size = 64;
+  static const double _size = 72;
 
   final _Phase phase;
   final ValueListenable<double> loudness;
@@ -179,35 +180,16 @@ class _MicrophoneButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final listening = phase == _Phase.listening;
-    return SizedBox.square(
-      dimension: _size + 26,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ValueListenableBuilder<double>(
-            valueListenable: loudness,
-            builder: (context, level, child) {
-              final growth = listening ? (level * 160).clamp(0, 26) : 0;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 90),
-                width: _size + growth,
-                height: _size + growth,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: palette.ink.withValues(alpha: 0.28),
-                ),
-              );
-            },
-          ),
-          RoundIconButton(
-            icon: listening ? AppIcons.stopFill : AppIcons.microphone,
-            tooltip: listening ? 'Закончить запись' : 'Сказать слово',
-            color: palette.strong,
-            foreground: palette.onStrong,
-            size: _size,
-            onPressed: phase == _Phase.thinking ? null : onPressed,
-          ),
-        ],
+    return VoiceWave(
+      loudness: loudness,
+      active: listening,
+      child: RoundIconButton(
+        icon: listening ? AppIcons.stopFill : AppIcons.microphone,
+        tooltip: listening ? 'Закончить запись' : 'Сказать слово',
+        color: listening ? palette.accent : palette.strong,
+        foreground: listening ? palette.onAccent : palette.onStrong,
+        size: _size,
+        onPressed: phase == _Phase.thinking ? null : onPressed,
       ),
     );
   }

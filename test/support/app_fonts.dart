@@ -8,9 +8,10 @@ const Map<String, List<String>> _families = {
     'assets/fonts/ShilaoSans-Medium.ttf',
     'assets/fonts/ShilaoSans-Bold.ttf',
   ],
-  'Unbounded': ['assets/fonts/Unbounded.ttf'],
+  'ShilaoDisplay': ['assets/fonts/ShilaoDisplay.ttf'],
   'ShilaoKai': ['assets/fonts/ShilaoKai-Regular.ttf'],
-  'PhosphorLight': ['assets/fonts/Phosphor-Light.ttf'],
+  'PhosphorRegular': ['assets/fonts/Phosphor-Regular.ttf'],
+  'PhosphorDuotone': ['assets/fonts/Phosphor-Duotone.ttf'],
   'PhosphorBold': ['assets/fonts/Phosphor-Bold.ttf'],
   'PhosphorFill': ['assets/fonts/Phosphor-Fill.ttf'],
 };

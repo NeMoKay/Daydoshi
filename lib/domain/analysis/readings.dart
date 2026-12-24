@@ -56,7 +56,7 @@ class Readings {
     if (part == null) {
       return false;
     }
-    const pointers = ['这', '那', '哪', '每', '各', '几', '两'];
+    const pointers = ['这', '那', '哪', '每', '各', '几', '两', '多', '很多'];
     return part.isKind(WordKind.number) || pointers.contains(part.text);
   }
 
@@ -64,20 +64,34 @@ class Readings {
     final before = previous?.text ?? '';
     switch (hanzi) {
       case '得':
-        if (_isAction(previous)) {
+        final receives = next == '了' && previous?.kinds.first == WordKind.place;
+        if (_isAction(previous) && !receives) {
           return 'de';
         }
         const quantities = [WordKind.number, WordKind.measure];
         return next == '了' || _isKind(next, quantities) ? 'dé' : 'děi';
       case '地':
-        final describes =
+        final manner =
             previous != null &&
             !previous.isPunctuation &&
-            _isKind(next, const [WordKind.verb]);
+            const [
+              WordKind.adjective,
+              WordKind.adverb,
+            ].contains(previous.kinds.first) &&
+            next.isNotEmpty &&
+            !_isKind(next, const [WordKind.place]);
+        final describes =
+            manner ||
+            previous != null &&
+                !previous.isPunctuation &&
+                _isKind(next, const [WordKind.verb]);
         return describes ? 'de' : 'dì';
       case '着':
         final catches = const ['凉', '火', '急'].contains(next);
-        return catches || before == '睡' || before == '不' ? 'zháo' : 'zhe';
+        final burns = before == '烧' && next == '了';
+        return catches || burns || before == '睡' || before == '不'
+            ? 'zháo'
+            : 'zhe';
       case '过':
         final afterVerb =
             previous != null && previous.kinds.first == WordKind.verb;
@@ -96,7 +110,9 @@ class Readings {
         return const ['有', '没有', '没'].contains(before) ? 'kòng' : 'kōng';
       case '干':
         final dries = const ['衣服', '头发', '地', '毛巾', '嘴'].contains(before);
-        return dries || _affected.contains(before) ? 'gān' : 'gàn';
+        return dries || next == '花' || _affected.contains(before)
+            ? 'gān'
+            : 'gàn';
       case '重':
         return _isKind(next, const [WordKind.verb]) ? 'chóng' : 'zhòng';
       case '为':
@@ -118,6 +134,28 @@ class Readings {
         return closes && previous != null && previous.isKind(WordKind.noun)
             ? 'и так далее'
             : 'ждать';
+      case '早点':
+        return _isKind(next, const [WordKind.verb]) ? 'zǎo diǎn' : 'zǎodiǎn';
+      case '行':
+        return _isCounted(previous) ? 'háng' : 'xíng';
+      case '数':
+        return const ['到', '一', '清'].contains(next) ? 'shǔ' : 'shù';
+      case '调':
+        return const ['低', '高', '大', '小', '好', '一'].contains(next)
+            ? 'tiáo'
+            : 'diào';
+      case '系':
+        return previous != null && previous.isKind(WordKind.noun) ? 'xì' : 'jì';
+      case '处':
+        return previous != null && previous.isKind(WordKind.noun)
+            ? 'chù'
+            : 'chǔ';
+      case '背':
+        return const ['对', '单词', '课文', '生词', '下来'].contains(next)
+            ? 'bèi'
+            : 'bēi';
+      case '看':
+        return before == '家' && next == '孩子' ? 'kān' : 'kàn';
       case '两':
         return 'два';
       case '生':

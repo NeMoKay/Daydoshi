@@ -1,9 +1,15 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/study_session.dart';
+import '../scene/lesson_sea.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_theme_data.dart';
+import '../theme/duo_icon.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
 import '../widgets/pressable.dart';
 
 class LessonHeader extends StatelessWidget {
@@ -14,70 +20,186 @@ class LessonHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final position = min(session.finished + 1, session.total);
+    return LessonBar(
+      title: title,
+      position: position,
+      total: session.total,
+      passed: session.finished,
+      combo: session.combo,
+    );
+  }
+}
+
+class LessonBar extends StatelessWidget {
+  const LessonBar({
+    super.key,
+    required this.title,
+    required this.position,
+    required this.total,
+    required this.passed,
+    this.combo = 0,
+  });
+
+  static const double _sides = 96;
+
+  final String title;
+  final int position;
+  final int total;
+  final int passed;
+  final int combo;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    final position = session.finished < session.total
-        ? session.finished + 1
-        : session.total;
     return Column(
       children: [
         Row(
           children: [
-            RoundIconButton(
-              icon: AppIcons.arrowLeft,
-              tooltip: 'Закончить урок',
-              color: palette.cardButton,
-              foreground: palette.text,
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+            SizedBox(
+              width: _sides,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: RoundIconButton(
+                  icon: AppIcons.arrowLeft,
+                  tooltip: 'Закончить урок',
+                  color: palette.surface,
+                  foreground: palette.text,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ),
             ),
             Expanded(
               child: Text(
                 title,
                 textAlign: TextAlign.center,
-                style: AppText.title(context).copyWith(fontSize: 19),
+                style: AppText.display(context, size: 21),
               ),
             ),
-            const SizedBox(width: 44),
+            SizedBox(
+              width: _sides,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: PaperSheet(
+                  color: palette.card,
+                  radius: 18,
+                  depth: PaperDepth.low,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  child: Text(
+                    '$position/$total',
+                    style: AppText.body(context)
+                        .copyWith(fontWeight: FontWeight.w700, height: 1.2),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.fromLTRB(24, 10, 24, 14),
-          decoration: BoxDecoration(
-            color: palette.card,
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$position/${session.total}',
-                style: AppText.muted(context).copyWith(color: palette.text),
-              ),
-              const SizedBox(height: 5),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(
-                    end: session.total == 0
-                        ? 1
-                        : session.finished / session.total,
-                  ),
-                  duration: const Duration(milliseconds: 300),
-                  builder: (context, value, child) {
-                    return LinearProgressIndicator(
-                      value: value,
-                      minHeight: 5,
-                      color: palette.strong,
-                      backgroundColor: palette.text.withValues(alpha: 0.16),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            VoyageLine(share: total == 0 ? 1 : passed / total),
+            Positioned(right: 118, top: 9, child: _ComboMark(combo: combo)),
+          ],
         ),
+      ],
+    );
+  }
+}
+
+class _ComboMark extends StatelessWidget {
+  const _ComboMark({required this.combo});
+
+  static const int _shownFrom = 3;
+
+  final int combo;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return AnimatedSwitcher(
+      duration: AppMotion.change,
+      switchInCurve: AppMotion.arrive,
+      transitionBuilder: (child, motion) {
+        return FadeTransition(
+          opacity: motion,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.9, end: 1).animate(motion),
+            child: child,
+          ),
+        );
+      },
+      child: combo < _shownFrom
+          ? const SizedBox()
+          : Container(
+              key: ValueKey(combo),
+              padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+              decoration: BoxDecoration(
+                color: palette.highlight,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  DuoIcon(
+                    DuoIcons.flame,
+                    size: 17,
+                    color: palette.onHighlight,
+                    fill: palette.seal.withValues(alpha: 0.75),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '$combo подряд',
+                    style: AppText.muted(context).copyWith(
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: palette.onHighlight,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+class LessonDeck extends StatelessWidget {
+  const LessonDeck({super.key, required this.waiting, required this.child});
+
+  static const int _shown = 2;
+  static const double _step = 11;
+
+  final int waiting;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final under = waiting.clamp(0, _shown);
+    final behind = palette.isDaydoshi
+        ? const Color(0xFF4A2430)
+        : const Color(0xFFE3F5EE);
+    return Stack(
+      children: [
+        for (var index = under; index > 0; index -= 1)
+          Positioned(
+            left: index * 17,
+            right: index * 17,
+            top: 60,
+            bottom: (_shown - index) * _step,
+            child: PaperSheet(
+              color: Color.lerp(palette.card, behind, index / _shown),
+              radius: 34,
+              depth: PaperDepth.low,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        Positioned.fill(bottom: _shown * _step, child: child),
       ],
     );
   }
@@ -88,11 +210,13 @@ class FlyingCard extends StatelessWidget {
     super.key,
     required this.flight,
     required this.verdict,
+    required this.step,
     required this.child,
   });
 
   final Animation<double> flight;
   final bool? verdict;
+  final int step;
   final Widget child;
 
   @override
@@ -113,28 +237,57 @@ class FlyingCard extends StatelessWidget {
           offset: Offset(side * width * 0.75 * progress, 0),
           child: Transform.rotate(
             angle: side * 0.24 * progress,
-            child: Container(
-              decoration: BoxDecoration(
+            child: RisingCard(
+              step: step,
+              child: PaperSheet(
                 color: leaving ? color : palette.card,
-                borderRadius: BorderRadius.circular(36),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Opacity(opacity: 1 - 0.8 * progress, child: card),
-                  if (passed != null)
-                    Align(
-                      alignment: Alignment(-side * 0.86, -0.9),
-                      child: Opacity(
-                        opacity: (progress * 3).clamp(0, 1),
-                        child: _VerdictMark(passed: passed),
+                radius: 36,
+                depth: PaperDepth.lifted,
+                clips: true,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Opacity(opacity: 1 - 0.8 * progress, child: card),
+                    if (passed != null)
+                      Align(
+                        alignment: Alignment(-side * 0.86, -0.9),
+                        child: Opacity(
+                          opacity: (progress * 3).clamp(0, 1),
+                          child: _VerdictMark(passed: passed),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+}
+
+class RisingCard extends StatelessWidget {
+  const RisingCard({super.key, required this.step, required this.child});
+
+  final int step;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return child;
+    }
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(step),
+      tween: Tween(begin: 0, end: 1),
+      duration: AppMotion.change,
+      curve: AppMotion.arrive,
+      child: child,
+      builder: (context, value, card) {
+        return Transform.translate(
+          offset: Offset(0, 14 * (1 - value)),
+          child: Transform.scale(scale: 0.965 + 0.035 * value, child: card),
         );
       },
     );
@@ -199,7 +352,7 @@ class LessonActions extends StatelessWidget {
           child: RoundIconButton(
             icon: AppIcons.trash,
             tooltip: 'Не учить это слово',
-            color: palette.cardButton,
+            color: palette.surface,
             foreground: palette.text,
             size: 48,
             onPressed: onSkip,
@@ -225,8 +378,9 @@ class LessonActions extends StatelessWidget {
             excludeFromSemantics: true,
             child: Pressable(
               semanticLabel: 'Примеры',
-              color: showsExamples ? palette.strong : palette.cardButton,
+              color: showsExamples ? palette.strong : palette.surface,
               radius: 24,
+              depth: PaperDepth.low,
               onPressed: onExamples,
               child: SizedBox(
                 width: 98,
@@ -258,7 +412,7 @@ class LessonActions extends StatelessWidget {
           child: RoundIconButton(
             icon: AppIcons.lightbulb,
             tooltip: 'Подсказка (H)',
-            color: palette.cardButton,
+            color: palette.surface,
             foreground: palette.text,
             size: 48,
             onPressed: onHint,
@@ -288,14 +442,14 @@ class _AnswerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: AppMotion.hover,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(
-          width: 3,
-          color: suggested ? foreground : foreground.withValues(alpha: 0),
-        ),
+        color: suggested ? palette.text : palette.surface,
+        boxShadow: PaperShadow.of(palette, PaperDepth.card),
       ),
       child: RoundIconButton(
         icon: icon,
@@ -303,6 +457,7 @@ class _AnswerButton extends StatelessWidget {
         color: color,
         foreground: foreground,
         size: 74,
+        depth: PaperDepth.flat,
         onPressed: onPressed,
       ),
     );

@@ -133,7 +133,7 @@ void main() {
       return current.copyWith(knownLevel: 1, targetLevel: 2);
     });
     expect(controller.isTargetLevelComplete, isFalse);
-    expect(controller.levelProgress(1).mastered, 300);
+    expect(controller.levelProgress(1).mastered, 389);
     expect(controller.todayPlan().newWords.map((word) => word.level).toSet(), {
       2,
     });
@@ -181,7 +181,7 @@ void main() {
     final controller = storage.controller;
     var list = controller.createList('Море');
     final result = controller.readWords(
-      '海盗\n朋友\n船长 chuánzhǎng мой капитан\n䶮䶮䶮',
+      '海盗\n朋友\n海盗船 hǎidàochuán мой корабль\n䶮䶮䶮',
     );
     expect(result.unknown, ['䶮䶮䶮']);
     controller.addToList(list, result.words);
@@ -189,11 +189,11 @@ void main() {
     await storage.reopen();
     list = storage.controller.ownLists.single;
     expect(list.title, 'Море');
-    expect([for (final word in list.words) word.hanzi], ['海盗', '朋友', '船长']);
+    expect([for (final word in list.words) word.hanzi], ['海盗', '朋友', '海盗船']);
     expect(list.words[0].isOwn, isTrue);
     expect(list.words[0].gloss, matches('[а-я]'));
     expect(list.words[1].level, greaterThan(0));
-    expect(list.words[2].gloss, 'мой капитан');
+    expect(list.words[2].gloss, 'мой корабль');
     expect(storage.controller.favouriteLists.single.id, list.id);
     expect(storage.controller.todayPlan().newWords.first.hanzi, '海盗');
 

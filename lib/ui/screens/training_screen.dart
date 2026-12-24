@@ -14,18 +14,17 @@ import '../../domain/word.dart';
 import '../../domain/word_example.dart';
 import '../../domain/writing_exercise.dart';
 import '../lesson/lesson_frame.dart';
+import '../lesson/lesson_summary.dart';
 import '../lesson/meaning_card.dart';
 import '../lesson/speaking_card.dart';
 import '../lesson/tone_card.dart';
 import '../lesson/writing_card.dart';
-import '../plural.dart';
+import '../scene/lesson_sea.dart';
 import '../services_scope.dart';
 import '../study_scope.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_theme_data.dart';
-import '../theme/palette.dart';
 import '../widgets/example_card.dart';
-import '../widgets/paper_boat.dart';
-import '../widgets/pressable.dart';
 import '../widgets/tone_guide.dart';
 
 Future<void> openTraining(
@@ -59,6 +58,7 @@ class _TrainingScreenState extends State<TrainingScreen>
     with SingleTickerProviderStateMixin {
   static const double _maximumWidth = 620;
   static const int _lastStage = 2;
+  static const int _beginnerAnswers = 15;
   static const Duration _toneAnswerTime = Duration(milliseconds: 1700);
   static final Map<LogicalKeyboardKey, int> _toneKeys = {
     LogicalKeyboardKey.digit1: 1,
@@ -360,29 +360,24 @@ class _TrainingScreenState extends State<TrainingScreen>
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
     final task = _task;
     return Scaffold(
-      backgroundColor: palette.training,
       body: Focus(
         autofocus: true,
         onKeyEvent: _handleKey,
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _maximumWidth),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                child: task == null
-                    ? _SessionSummary(
-                        session: _session,
-                        onContinue: _continueWith,
-                      )
-                    : _buildTask(task),
+        child: task == null
+            ? LessonSummary(session: _session, onContinue: _continueWith)
+            : LessonSea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: _maximumWidth),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                      child: _buildTask(task),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -395,26 +390,30 @@ class _TrainingScreenState extends State<TrainingScreen>
         Expanded(
           child: GestureDetector(
             onTap: _reveal,
-            child: FlyingCard(
-              flight: _flight,
-              verdict: _verdict,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 260),
-                child: KeyedSubtree(
-                  key: ValueKey((_step, _showsExamples)),
-                  child: _showsExamples
-                      ? _LessonExamples(
-                          task: task,
-                          examples: _examples,
-                          opened: _examplesOpened,
-                        )
-                      : _buildCard(task),
+            child: LessonDeck(
+              waiting: _session.total - _session.finished - 1,
+              child: FlyingCard(
+                flight: _flight,
+                verdict: _verdict,
+                step: _step,
+                child: AnimatedSwitcher(
+                  duration: AppMotion.change,
+                  child: KeyedSubtree(
+                    key: ValueKey((_step, _showsExamples)),
+                    child: _showsExamples
+                        ? _LessonExamples(
+                            task: task,
+                            examples: _examples,
+                            opened: _examplesOpened,
+                          )
+                        : _buildCard(task),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         LessonActions(
           verdict: _verdict,
           suggestion: _suggestion,
@@ -436,6 +435,7 @@ class _TrainingScreenState extends State<TrainingScreen>
           showsHanzi: true,
           showsGloss: _stage >= 1,
           showsPinyin: _stage >= 2,
+          hint: _beginnerHint,
         );
       case StudyMode.tones:
         return ToneCard(
@@ -458,6 +458,15 @@ class _TrainingScreenState extends State<TrainingScreen>
       case StudyMode.pronunciation:
         return _buildSpeaking(task.word);
     }
+  }
+
+  String get _beginnerHint {
+    if (StudyScope.of(context).totalAnswers >= _beginnerAnswers) {
+      return '';
+    }
+    return _stage == 0
+        ? 'Вспомни перевод, потом нажми на карточку или пробел'
+        : 'Нажми ещё раз, и появится чтение';
   }
 
   Widget _buildSpeaking(Word word) {
@@ -533,79 +542,6 @@ class _LessonExamples extends StatelessWidget {
           children: [
             for (final example in examples)
               ExampleCard(example: example, word: task.word, mask: _mask),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SessionSummary extends StatelessWidget {
-  const _SessionSummary({required this.session, required this.onContinue});
-
-  final StudySession session;
-  final void Function(LearningPlan plan) onContinue;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    final controller = StudyScope.of(context);
-    final today = controller.todayPlan();
-    final next = today.isEmpty ? controller.extraPlan() : today;
-    final goal = controller.settings.dailyGoal;
-    return Center(
-      child: Container(
-        width: 480,
-        padding: const EdgeInsets.fromLTRB(36, 36, 36, 32),
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: BorderRadius.circular(40),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const PaperBoat(width: 140),
-            const SizedBox(height: 24),
-            Text('Урок пройден', style: AppText.display(context)),
-            const SizedBox(height: 14),
-            Text(
-              'Пройдено: ${wordsCount(session.finishedWords)}. '
-              'С ошибками: ${session.mistakes}.',
-              textAlign: TextAlign.center,
-              style: AppText.body(context),
-            ),
-            Text(
-              'Новых за сегодня: ${controller.learnedToday}, '
-              'цель на день: $goal.',
-              textAlign: TextAlign.center,
-              style: AppText.body(context),
-            ),
-            const SizedBox(height: 28),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                PillButton(
-                  label: 'Готово',
-                  color: palette.accent,
-                  foreground: palette.onAccent,
-                  autofocus: true,
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                ),
-                if (!next.isEmpty) ...[
-                  const SizedBox(width: 12),
-                  PillButton(
-                    label: 'Учить ещё',
-                    color: palette.surfaceMuted,
-                    foreground: palette.text,
-                    onPressed: () {
-                      onContinue(next);
-                    },
-                  ),
-                ],
-              ],
-            ),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shilao/app/study_controller.dart';
 import 'package:shilao/app/services.dart';
 import 'package:shilao/domain/analysis/study_prompts.dart';
 import 'package:shilao/domain/story.dart';
@@ -22,12 +23,27 @@ void main() {
 
   test('у каждого готового списка есть своя история и ещё несколько', () {
     final controller = storage.controller;
-    for (final level in [1, 2, 3, 4]) {
+    for (final level in StudyController.levels) {
       for (final list in controller.topicLists(level)) {
         final texts = controller.texts.textsFor(list);
         expect(texts.length, greaterThan(3), reason: list.id);
         expect(texts.first.listWords, greaterThan(0), reason: list.id);
         expect(texts.first.sentences.length, greaterThan(4));
+      }
+    }
+  });
+
+  test('у коллекций свои истории, и каждая новая отличается', () {
+    final controller = storage.controller;
+    for (final collection in controller.collections) {
+      final list = collection.everything;
+      var text = controller.openStory(list);
+      final codes = {text.code};
+      for (var number = 0; number < 20; number += 1) {
+        storage.clock.advance(const Duration(minutes: 1));
+        text = controller.writeStory(list, after: text);
+        expect(codes.add(text.code), isTrue, reason: text.code);
+        expect(text.listWords, greaterThan(2));
       }
     }
   });
@@ -56,7 +72,7 @@ void main() {
 
   test('новая история каждый раз другая и целиком с переводом', () {
     final controller = storage.controller;
-    for (final level in [1, 2, 3, 4]) {
+    for (final level in StudyController.levels) {
       final list = controller.topicLists(level).last;
       var text = controller.openStory(list);
       final codes = {text.code};

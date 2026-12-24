@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
 
 class RoundedField extends StatefulWidget {
   const RoundedField({
@@ -40,36 +41,42 @@ class _RoundedFieldState extends State<RoundedField> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, child) {
-        return TextField(
-          controller: widget.controller,
-          autofocus: widget.autofocus,
-          onChanged: widget.onChanged,
-          style: AppText.body(context).copyWith(fontSize: 17),
-          cursorColor: palette.accent,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: AppText.muted(context).copyWith(fontSize: 16),
-            filled: true,
-            fillColor: palette.surface,
-            hoverColor: palette.surface,
-            contentPadding: const EdgeInsets.symmetric(vertical: 18),
-            prefixIcon: Padding(
-              padding: const EdgeInsets.only(left: 18, right: 10),
-              child: Icon(AppIcons.magnifyingGlass, color: palette.textMuted),
-            ),
-            suffixIcon: widget.controller.text.isEmpty
-                ? null
-                : Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: IconButton(
-                      onPressed: _clear,
-                      tooltip: 'Очистить',
-                      icon: Icon(AppIcons.x, color: palette.textMuted),
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: PaperShadow.of(palette, PaperDepth.low),
+          ),
+          child: TextField(
+            controller: widget.controller,
+            autofocus: widget.autofocus,
+            onChanged: widget.onChanged,
+            style: AppText.body(context).copyWith(fontSize: 17),
+            cursorColor: palette.accent,
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              hintStyle: AppText.muted(context).copyWith(fontSize: 16),
+              filled: true,
+              fillColor: palette.surface,
+              hoverColor: palette.surface,
+              contentPadding: const EdgeInsets.symmetric(vertical: 18),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(left: 18, right: 10),
+                child: Icon(AppIcons.magnifyingGlass, color: palette.textMuted),
+              ),
+              suffixIcon: widget.controller.text.isEmpty
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: IconButton(
+                        onPressed: _clear,
+                        tooltip: 'Очистить',
+                        icon: Icon(AppIcons.x, color: palette.textMuted),
+                      ),
                     ),
-                  ),
-            enabledBorder: border,
-            focusedBorder: border.copyWith(
-              borderSide: BorderSide(color: palette.accent, width: 2),
+              enabledBorder: border,
+              focusedBorder: border.copyWith(
+                borderSide: BorderSide(color: palette.accent, width: 2),
+              ),
             ),
           ),
         );

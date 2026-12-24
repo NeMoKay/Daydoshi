@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/study_event.dart';
-import '../screens/progress_screen.dart';
+import 'goal_stepper.dart';
 import '../screens/word_list_screen.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
+import '../theme/paper_depth.dart';
 import 'dialogs.dart';
 import 'setting_rows.dart';
 
@@ -30,6 +31,7 @@ class _LessonSetup extends StatelessWidget {
         const SettingBlock(children: [LessonModeSwitches()]),
         const SizedBox(height: 12),
         SettingBlock(
+          depth: PaperDepth.flat,
           children: [
             SettingRow(
               title: 'Новых слов в день',
@@ -101,6 +103,7 @@ Future<void> showLessonHelp(BuildContext context) {
         width: 460,
         children: [
           SettingBlock(
+            depth: PaperDepth.flat,
             children: [
               for (final entry in tips.entries)
                 Padding(

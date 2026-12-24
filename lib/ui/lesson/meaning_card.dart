@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/services.dart';
 import '../../domain/word.dart';
 import '../theme/app_theme_data.dart';
+import '../widgets/copy_button.dart';
+import '../widgets/hanzi_tiles.dart';
 import '../widgets/neutral_note.dart';
 import '../widgets/sound_button.dart';
 import '../widgets/toned_pinyin.dart';
@@ -15,13 +17,27 @@ class LessonCardText extends StatelessWidget {
     required this.showsGloss,
     required this.showsPinyin,
     this.glossFirst = false,
+    this.hint = '',
   });
+
+  static const double _copySize = 38;
+  static const Map<int, double> _cells = {1: 196, 2: 172, 3: 156};
+  static const double _smallCell = 148;
+  static const double _glossFirstCell = 124;
 
   final Word word;
   final bool showsHanzi;
   final bool showsGloss;
   final bool showsPinyin;
   final bool glossFirst;
+  final String hint;
+
+  double get _cell {
+    if (glossFirst) {
+      return _glossFirstCell;
+    }
+    return _cells[word.characters.length] ?? _smallCell;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,10 +45,7 @@ class LessonCardText extends StatelessWidget {
       visible: showsHanzi,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(
-          word.hanzi,
-          style: AppText.hanzi(context, size: glossFirst ? 104 : 128),
-        ),
+        child: HanziTiles(word: word, cell: _cell),
       ),
     );
     final gloss = _Revealed(
@@ -42,11 +55,12 @@ class LessonCardText extends StatelessWidget {
         textAlign: TextAlign.center,
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
-        style: AppText.title(context).copyWith(fontSize: 22),
+        style: AppText.title(context)
+            .copyWith(fontSize: 25, fontWeight: FontWeight.w500),
       ),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 18, 28, 14),
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 16),
       child: Column(
         children: [
           Expanded(
@@ -59,7 +73,7 @@ class LessonCardText extends StatelessWidget {
                     child: Column(
                       children: [
                         if (glossFirst) gloss else hanzi,
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 22),
                         if (glossFirst) hanzi else gloss,
                       ],
                     ),
@@ -68,14 +82,43 @@ class LessonCardText extends StatelessWidget {
               },
             ),
           ),
-          _Revealed(
-            visible: showsPinyin,
-            child: Column(
-              children: [
-                WordSound(word: word, size: 28),
-                NeutralNote(word: word),
-              ],
-            ),
+          Row(
+            children: [
+              const SizedBox(width: _copySize),
+              Expanded(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (hint.isNotEmpty)
+                      _Revealed(
+                        visible: !showsPinyin,
+                        child: Text(
+                          hint,
+                          textAlign: TextAlign.center,
+                          style: AppText.muted(context).copyWith(fontSize: 16),
+                        ),
+                      ),
+                    _Revealed(
+                      visible: showsPinyin,
+                      child: Column(
+                        children: [
+                          WordSound(word: word, size: 28),
+                          NeutralNote(word: word),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _Revealed(
+                visible: showsHanzi,
+                child: CopyButton(
+                  text: word.hanzi,
+                  tooltip: 'Скопировать слово',
+                  size: _copySize,
+                ),
+              ),
+            ],
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import '../../domain/word.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
 import 'dialogs.dart';
 import 'setting_rows.dart';
 import 'sound_button.dart';
@@ -69,7 +70,7 @@ Future<void> showToneGuide(BuildContext context) {
         title: 'Тоны',
         width: 540,
         children: [
-          const SettingBlock(children: [ToneRows()]),
+          const SettingBlock(depth: PaperDepth.flat, children: [ToneRows()]),
           DialogButton(
             label: 'Понятно',
             primary: true,

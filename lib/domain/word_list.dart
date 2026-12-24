@@ -17,6 +17,14 @@ class WordList {
     return level == Word.ownLevel;
   }
 
+  bool get isFromCollection {
+    return level == Word.collectionLevel;
+  }
+
+  String get levelName {
+    return isOwn ? 'мой список' : Word.levelName(level);
+  }
+
   bool contains(Word word) {
     return words.any((other) {
       return other.id == word.id;

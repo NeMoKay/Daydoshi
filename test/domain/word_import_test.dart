@@ -1,5 +1,4 @@
 import 'package:shilao/domain/word_import.dart';
-import 'package:shilao/domain/word_segmenter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -27,10 +26,5 @@ void main() {
 
   test('повторы из текста не попадают в список дважды', () {
     expect(WordImport.parse('海\n海 море').length, 1);
-  });
-
-  test('предложение делится на известные слова', () {
-    final segmenter = WordSegmenter(['今天', '天气', '很', '好']);
-    expect(segmenter.split('今天天气很好。'), ['今天', '天气', '很', '好', '。']);
   });
 }

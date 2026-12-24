@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar_day.dart';
@@ -7,11 +9,12 @@ import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 
 class WeekMarks extends StatelessWidget {
-  const WeekMarks({super.key, this.size = 38});
+  const WeekMarks({super.key, this.size = 38, this.onWater = false});
 
   static const List<String> _names = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
   final double size;
+  final bool onWater;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +29,7 @@ class WeekMarks extends StatelessWidget {
             day: monday.plusDays(index),
             today: today,
             size: size,
+            onWater: onWater,
           ),
       ],
     );
@@ -38,12 +42,14 @@ class _DayMark extends StatelessWidget {
     required this.day,
     required this.today,
     required this.size,
+    required this.onWater,
   });
 
   final String name;
   final CalendarDay day;
   final CalendarDay today;
   final double size;
+  final bool onWater;
 
   @override
   Widget build(BuildContext context) {
@@ -60,9 +66,13 @@ class _DayMark extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: active ? palette.strong : palette.surfaceMuted,
+              color: active
+                  ? palette.strong
+                  : onWater
+                  ? palette.surface.withValues(alpha: 0.42)
+                  : palette.surfaceMuted,
               border: day == today
-                  ? Border.all(color: palette.text, width: 1.4)
+                  ? Border.all(color: palette.text, width: 2)
                   : null,
             ),
             child: active
@@ -76,7 +86,11 @@ class _DayMark extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             name,
-            style: AppText.muted(context).copyWith(fontSize: size * 0.34 + 2),
+            style: AppText.muted(context).copyWith(
+              fontSize: max(12, size * 0.34 + 2),
+              color: onWater ? palette.text : palette.textMuted,
+              fontWeight: day == today ? FontWeight.w700 : FontWeight.w400,
+            ),
           ),
         ],
       ),

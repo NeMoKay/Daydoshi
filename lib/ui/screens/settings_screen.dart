@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
+import '../../app/study_controller.dart';
 import '../../domain/progress_backup.dart';
 import '../../domain/study_settings.dart';
+import '../../domain/word.dart';
 import '../plural.dart';
 import '../services_scope.dart';
 import '../study_scope.dart';
@@ -12,13 +14,16 @@ import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/folding_card.dart';
 import '../widgets/lesson_setup.dart';
+import '../widgets/paper_boat.dart';
+import '../widgets/paper_cover.dart';
 import '../widgets/pressable.dart';
 import '../widgets/section_title.dart';
 import '../widgets/setting_rows.dart';
 import '../widgets/tone_guide.dart';
 import '../widgets/theme_picker.dart';
-import 'progress_screen.dart';
+import '../widgets/goal_stepper.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -28,25 +33,37 @@ class SettingsScreen extends StatelessWidget {
     return PageBody(
       children: [
         Text('Настройки', style: AppText.display(context, size: 32)),
-        const SectionTitle('Оформление'),
-        const _ThemeSetting(),
-        const SectionTitle('Общие'),
-        const _CourseSettings(),
-        const SectionTitle('Что входит в урок'),
-        const SettingBlock(children: [LessonModeSwitches()]),
-        const SectionTitle('Обучение'),
-        const _LessonSettings(),
-        const SectionTitle('Мой прогресс'),
-        const _ProgressSettings(),
-        const SectionTitle('О приложении'),
+        const SettingSection(title: 'Оформление', child: _LookSettings()),
+        const SettingSection(
+          title: 'Общие',
+          note: 'Откуда начинать и сколько слов брать в день.',
+          child: _CourseSettings(),
+        ),
+        const SettingSection(
+          title: 'Что входит в урок',
+          note: 'Лишнее можно выключить, но что-то одно останется.',
+          child: SettingBlock(children: [LessonModeSwitches()]),
+        ),
+        const SettingSection(
+          title: 'Обучение',
+          note: 'Письмо, шрифты и подсказки.',
+          child: _LessonSettings(),
+        ),
+        const SettingSection(title: 'Звук и картинка', child: _SceneSettings()),
+        const SettingSection(
+          title: 'Мой прогресс',
+          note: 'Файл переносит всё на другой компьютер.',
+          child: _ProgressSettings(),
+        ),
+        const SizedBox(height: 40),
         const _About(),
       ],
     );
   }
 }
 
-class _ThemeSetting extends StatelessWidget {
-  const _ThemeSetting();
+class _LookSettings extends StatelessWidget {
+  const _LookSettings();
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +82,10 @@ class _ThemeSetting extends StatelessWidget {
 class _CourseSettings extends StatelessWidget {
   const _CourseSettings();
 
+  static final Map<int, String> _levelNames = {
+    for (final level in StudyController.levels) level: Word.levelName(level),
+  };
+
   @override
   Widget build(BuildContext context) {
     final controller = StudyScope.of(context);
@@ -74,13 +95,7 @@ class _CourseSettings extends StatelessWidget {
         SettingChoice<int>(
           title: 'Пройденный уровень',
           description: 'Слова до этого уровня считаются известными.',
-          options: const {
-            0: 'Нет',
-            1: 'HSK 1',
-            2: 'HSK 2',
-            3: 'HSK 3',
-            4: 'HSK 4',
-          },
+          options: {0: 'Нет', ..._levelNames},
           selected: settings.knownLevel,
           onSelected: (level) {
             controller.changeSettings((current) {
@@ -91,7 +106,7 @@ class _CourseSettings extends StatelessWidget {
         SettingChoice<int>(
           title: 'Цель',
           description: 'До какого уровня брать новые слова.',
-          options: const {1: 'HSK 1', 2: 'HSK 2', 3: 'HSK 3', 4: 'HSK 4'},
+          options: _levelNames,
           selected: settings.targetLevel,
           onSelected: (level) {
             controller.changeSettings((current) {
@@ -141,6 +156,9 @@ class _LessonSettings extends StatelessWidget {
         ),
         SettingChoice<StrokeRule>(
           title: 'Режим сопоставления штрихов',
+          description:
+              'Упрощённый прощает неровные линии и черты без крючка, '
+              'с ним удобнее писать мышкой.',
           options: const {
             StrokeRule.lenient: 'Упрощённый',
             StrokeRule.strict: 'Строгий',
@@ -219,6 +237,45 @@ class _LessonSettings extends StatelessWidget {
   }
 }
 
+class _SceneSettings extends StatelessWidget {
+  const _SceneSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = StudyScope.of(context);
+    final settings = controller.settings;
+    return SettingBlock(
+      children: [
+        SettingChoice<SpeechSpeed>(
+          title: 'Скорость озвучки',
+          description: 'Медленно удобнее, пока слова сливаются на слух.',
+          options: const {
+            SpeechSpeed.slow: 'Медленно',
+            SpeechSpeed.normal: 'Обычно',
+          },
+          selected: settings.speechSpeed,
+          onSelected: (speed) {
+            controller.changeSettings((current) {
+              return current.copyWith(speechSpeed: speed);
+            });
+          },
+        ),
+        SettingSwitch(
+          title: 'Живое море',
+          description:
+              'Волны, облака и воздушные змеи на главном экране двигаются.',
+          value: settings.movesScenes,
+          onChanged: (value) {
+            controller.changeSettings((current) {
+              return current.copyWith(movesScenes: value);
+            });
+          },
+        ),
+      ],
+    );
+  }
+}
+
 class _ProgressSettings extends StatelessWidget {
   const _ProgressSettings();
 
@@ -267,8 +324,8 @@ class _ProgressSettings extends StatelessWidget {
       context,
       title: 'Сбросить мой прогресс?',
       description:
-          'Все ответы удалятся, и слова снова станут новыми. '
-          'Списки и настройки останутся. '
+          'Все ответы, тренировки и печати удалятся, и слова снова станут '
+          'новыми. Списки и настройки останутся. '
           'Сначала можно сохранить прогресс в файл.',
       action: 'Сбросить',
     );
@@ -283,7 +340,7 @@ class _ProgressSettings extends StatelessWidget {
       children: [
         SettingAction(
           title: 'Сохранить в файл',
-          description: 'Ответы, свои списки и настройки.',
+          description: 'Ответы, тренировки, печати, свои списки и настройки.',
           icon: AppIcons.downloadSimple,
           onPressed: () {
             _export(context);
@@ -311,9 +368,16 @@ class _ProgressSettings extends StatelessWidget {
   }
 }
 
-class _About extends StatelessWidget {
+class _About extends StatefulWidget {
   const _About();
 
+  @override
+  State<_About> createState() {
+    return _AboutState();
+  }
+}
+
+class _AboutState extends State<_About> {
   static const List<String> _sources = [
     'Слова HSK 3.0: hsk3-vocabulary by Yujay '
         '(hanzidrill.com/open-data), CC BY 4.0.',
@@ -322,39 +386,97 @@ class _About extends StatelessWidget {
     'Порядок черт: Make Me a Hanzi, Arphic Public License.',
     'Озвучка: синтезатор Kokoro, Apache 2.0.',
     'Проверка произношения: sherpa-onnx и модель Zipformer, Apache 2.0.',
-    'Шрифты: Geologica, Unbounded и сокращённый LXGW WenKai, лицензия OFL.',
+    'Шрифты: Geologica, Dela Gothic One и сокращённый LXGW WenKai, '
+        'лицензия OFL.',
     'Значки: Phosphor Icons, MIT.',
   ];
+
+  bool _showsSources = false;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Shilao — личное некоммерческое приложение. '
-          'Оно не связано с сервисом «Лаоши». '
-          'Прогресс и записи голоса хранятся только на этом компьютере.',
-          style: AppText.body(context),
+    final paper = palette.paper(palette.isDaydoshi ? 1 : 2);
+    return PaperCover(
+      paper: paper,
+      sign: '海',
+      signSize: 320,
+      signPlace: const Alignment(0.96, 0.3),
+      waveHeight: 120,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(30, 28, 30, 30),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const PaperBoat(width: 132),
+                const SizedBox(width: 26),
+                Expanded(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Shilao',
+                          style: AppText.display(
+                            context,
+                            size: 34,
+                          ).copyWith(color: paper.onPocket),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Личное некоммерческое приложение. Оно не связано с '
+                          'сервисом «Лаоши». Прогресс и записи голоса хранятся '
+                          'только на этом компьютере.',
+                          style: AppText.body(context)
+                              .copyWith(color: paper.onPocket),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            FoldingCard(
+              raised: true,
+              title: 'Откуда слова, голос и шрифты',
+              open: _showsSources,
+              onPressed: () {
+                setState(() {
+                  _showsSources = !_showsSources;
+                });
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final source in _sources)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(source, style: AppText.body(context)),
+                    ),
+                  const SizedBox(height: 10),
+                  PillButton(
+                    label: 'Лицензии',
+                    color: palette.surfaceMuted,
+                    foreground: palette.text,
+                    compact: true,
+                    onPressed: () {
+                      showLicensePage(
+                        context: context,
+                        applicationName: 'Shilao',
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 14),
-        for (final source in _sources)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(source, style: AppText.muted(context)),
-          ),
-        const SizedBox(height: 14),
-        PillButton(
-          label: 'Лицензии',
-          color: palette.surface,
-          foreground: palette.text,
-          compact: true,
-          onPressed: () {
-            showLicensePage(context: context, applicationName: 'Shilao');
-          },
-        ),
-      ],
+      ),
     );
   }
 }

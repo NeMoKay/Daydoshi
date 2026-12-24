@@ -370,7 +370,7 @@ final List<GrammarPoint> grammarPoints = [
   GrammarPoint(
     id: 'potential',
     hides: ['not', 'result'],
-    title: 'глагол + 不 + результат: не получается',
+    title: 'Глагол + 不 + результат: не получается',
     formula: 'глагол + 得 / 不 + результат',
     explanation:
         '不 между глаголом и результатом значит «не выходит»: 看不懂 «смотрю и '
@@ -384,7 +384,7 @@ final List<GrammarPoint> grammarPoints = [
   GrammarPoint(
     id: 'result',
     hides: ['change'],
-    title: 'глагол + результат: чем кончилось',
+    title: 'Глагол + результат: чем кончилось',
     formula: 'глагол + 完 / 好 / 到 / 见 / 懂 / 错 …',
     explanation:
         'Второе слово показывает итог: 吃完 «доесть», 找到 «найти», 听懂 '
@@ -426,7 +426,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'place_after_verb',
-    title: 'глагол + 在 + место: где оказалось',
+    title: 'Глагол + 在 + место: где оказалось',
     formula: 'глагол + 在 + место',
     explanation:
         'После 住, 放, 坐, 站, 写 место идёт за глаголом: оно показывает, где '
@@ -444,7 +444,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'exists',
-    title: 'место + 有 + предмет: где что есть',
+    title: 'Место + 有 + предмет: где что есть',
     formula: 'место + 有 + (сколько) + что',
     explanation:
         'Место стоит первым и без 在, потом 有. Так говорят о чём-то новом: '
@@ -488,7 +488,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'a_not_a',
-    title: 'глагол 不 глагол: вопрос без 吗',
+    title: 'Глагол 不 глагол: вопрос без 吗',
     formula: 'глагол + 不 + тот же глагол',
     explanation:
         'Да и нет стоят рядом: 是不是, 好不好, 去不去. Частицу 吗 тогда не '
@@ -530,7 +530,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'question_word',
-    title: 'вопросительное слово стоит на месте ответа',
+    title: 'Вопросительное слово стоит на месте ответа',
     formula: '谁, 什么, 哪儿, 怎么 … на месте ответа',
     explanation:
         'Слово не переносят в начало, как по-русски: 你叫什么? дословно «ты '
@@ -576,7 +576,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'duration',
-    title: 'сколько длится: после глагола',
+    title: 'Сколько длится: после глагола',
     formula: 'глагол + (了) + длительность',
     explanation:
         '«Когда» ставят перед глаголом, а «как долго» после него: 学了一年 '
@@ -588,7 +588,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'doubled',
-    title: 'глагол дважды: немного, попробовать',
+    title: 'Глагол дважды: немного, попробовать',
     formula: 'глагол + (一) + тот же глагол',
     explanation:
         'Повтор делает действие коротким и лёгким: 看看 «взглянуть», 试试 '
@@ -620,7 +620,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'number_predicate',
-    title: 'возраст, цена и время без 是',
+    title: 'Возраст, цена и время без 是',
     formula: 'кто или что + число + 岁 / 块 / 点 / 号',
     explanation:
         'Число само служит сказуемым: 我二十岁, 现在八点, 这个十块. 是 обычно не '
@@ -629,7 +629,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'time_place',
-    title: 'время стоит до глагола',
+    title: 'Время стоит до глагола',
     formula: 'кто + когда + (где) + глагол  или  когда + кто + глагол',
     explanation:
         'Время ставят в начале или сразу после подлежащего, но не в конце. '
@@ -643,7 +643,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'measure',
-    title: 'число + счётное слово + предмет',
+    title: 'Число + счётное слово + предмет',
     formula: 'число / 这 / 那 / 几 + счётное слово + предмет',
     explanation:
         'Между числом и предметом всегда стоит счётное слово: 三本书, 一只猫, '
@@ -715,7 +715,7 @@ final List<GrammarPoint> grammarPoints = [
   ),
   GrammarPoint(
     id: 'basic_order',
-    title: 'основной порядок слов',
+    title: 'Основной порядок слов',
     formula: 'кто + (когда, где, как) + действие + предмет',
     explanation:
         'Слова не меняются по падежам, поэтому всё решает порядок: сначала '

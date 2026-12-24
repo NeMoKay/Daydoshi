@@ -9,9 +9,11 @@ import '../study_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import 'copy_button.dart';
 import 'example_row.dart';
 import 'folding_card.dart';
 import 'formula_plate.dart';
+import 'paper_cover.dart';
 import 'pressable.dart';
 import 'sentence_words.dart';
 import 'sound_button.dart';
@@ -35,6 +37,7 @@ class SentenceDetails extends StatefulWidget {
 
 class _SentenceDetailsState extends State<SentenceDetails> {
   static const double _headerShare = 0.52;
+  static const int _paper = 3;
 
   List<WordNote>? _words;
   List<GrammarNote> _grammar = const [];
@@ -98,26 +101,34 @@ class _SentenceDetailsState extends State<SentenceDetails> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     final chosen = _chosen;
     return LayoutBuilder(
       builder: (context, size) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: size.maxHeight * _headerShare,
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
-                child: _header(context),
+            WavyCover(
+              paper: palette.paper(_paper),
+              sign: '句',
+              signSize: 230,
+              signPlace: const Alignment(1.08, 0.1),
+              edge: palette.surface,
+              edgeHeight: 26,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: size.maxHeight * _headerShare,
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                  child: _header(context),
+                ),
               ),
             ),
-            Divider(height: 1, color: Palette.of(context).track),
             Expanded(
               child: ListView(
                 key: ValueKey(chosen?.part),
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
                 children: chosen == null
                     ? _grammarView(context)
                     : _wordView(context, chosen),
@@ -130,6 +141,7 @@ class _SentenceDetailsState extends State<SentenceDetails> {
   }
 
   Widget _header(BuildContext context) {
+    final palette = Palette.of(context);
     final sentence = widget.sentence;
     final audio = sentence.audio;
     return Column(
@@ -145,17 +157,24 @@ class _SentenceDetailsState extends State<SentenceDetails> {
                 marked: _opened?.use.parts ?? const [],
                 numbersOf: _numbersOf,
                 onChosen: _choose,
+                ink: palette.paper(_paper).onPocket,
               ),
             ),
+            const SizedBox(width: 12),
+            CopyButton(
+              text: sentence.chinese,
+              size: 40,
+              color: palette.surface,
+            ),
             if (audio != null) ...[
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               SoundButton.round(asset: audio, size: 40),
             ],
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: _translation(context),
         ),
       ],
@@ -164,25 +183,26 @@ class _SentenceDetailsState extends State<SentenceDetails> {
 
   Widget _translation(BuildContext context) {
     final sentence = widget.sentence;
+    final ink = Palette.of(context).paper(_paper).onPocket;
     if (sentence.translation.isNotEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SelectableText(
             sentence.translation,
-            style: AppText.body(context).copyWith(fontSize: 18),
+            style: AppText.heading(context, size: 19).copyWith(color: ink),
           ),
           if (sentence.isMachineTranslated)
             Text(
               'Перевёл компьютер, возможны неточности',
-              style: AppText.muted(context).copyWith(fontSize: 13),
+              style: AppText.muted(context).copyWith(fontSize: 13, color: ink),
             ),
         ],
       );
     }
     return Text(
       widget.translating ? 'Перевожу…' : 'По словам: ${sentence.literal}',
-      style: AppText.muted(context).copyWith(fontSize: 15),
+      style: AppText.muted(context).copyWith(fontSize: 15, color: ink),
     );
   }
 
@@ -299,6 +319,11 @@ class _WordCard extends StatelessWidget {
                 children: [
                   Text(part.text, style: AppText.hanzi(context, size: 44)),
                   if (audio != null) SoundButton.round(asset: audio, size: 40),
+                  CopyButton(
+                    text: part.text,
+                    tooltip: 'Скопировать слово',
+                    size: 40,
+                  ),
                 ],
               ),
             ),

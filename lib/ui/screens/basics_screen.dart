@@ -4,7 +4,6 @@ import '../../domain/basics.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import '../widgets/folding_card.dart';
-import '../widgets/setting_rows.dart';
 import '../widgets/stroke_demo.dart';
 import '../widgets/sub_page.dart';
 import '../widgets/tone_guide.dart';
@@ -26,26 +25,24 @@ class _BasicsScreenState extends State<BasicsScreen> {
   Widget build(BuildContext context) {
     return SubPage(
       title: 'Основы',
+      sign: '基',
+      paper: 2,
       note: '${basicsLessons.length} коротких уроков',
       children: [
-        SettingBlock(
-          children: [
-            const SizedBox(height: 12),
-            for (var index = 0; index < basicsLessons.length; index += 1)
-              FoldingCard(
-                number: index + 1,
-                title: basicsLessons[index].title,
-                subtitle: basicsLessons[index].subtitle,
-                open: _opened == index,
-                onPressed: () {
-                  setState(() {
-                    _opened = _opened == index ? null : index;
-                  });
-                },
-                child: _LessonBody(lesson: basicsLessons[index]),
-              ),
-          ],
-        ),
+        for (var index = 0; index < basicsLessons.length; index += 1)
+          FoldingCard(
+            raised: true,
+            number: index + 1,
+            title: basicsLessons[index].title,
+            subtitle: basicsLessons[index].subtitle,
+            open: _opened == index,
+            onPressed: () {
+              setState(() {
+                _opened = _opened == index ? null : index;
+              });
+            },
+            child: _LessonBody(lesson: basicsLessons[index]),
+          ),
       ],
     );
   }

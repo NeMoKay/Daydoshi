@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:shilao/domain/strokes.dart';
 import 'package:shilao/domain/writing_exercise.dart';
 import 'package:shilao/ui/lesson/writing_board.dart';
 import 'package:shilao/ui/widgets/stroke_painting.dart';
@@ -21,13 +22,20 @@ class Handwriting {
     return Rect.fromCenter(center: area.center, width: size, height: size);
   }
 
-  Future<void> writeStroke({bool reversed = false, bool release = true}) async {
+  Future<void> writeStroke({bool reversed = false, bool release = true}) {
+    final median = exercise.shownCharacter.medians[exercise.strokeIndex];
+    return draw(reversed ? median.reversed.toList() : median, release: release);
+  }
+
+  Future<void> draw(
+    List<StrokePoint> line, {
+    bool release = true,
+    Duration pause = const Duration(milliseconds: 1800),
+  }) async {
     final board = _board;
     final scale = StrokeScale(board.width);
-    final median = exercise.shownCharacter.medians[exercise.strokeIndex];
     final points = [
-      for (final point in reversed ? median.reversed : median)
-        board.topLeft + scale.toScreen(point),
+      for (final point in line) board.topLeft + scale.toScreen(point),
     ];
     final gesture = await tester.startGesture(points.first);
     for (final point in points.skip(1)) {
@@ -37,8 +45,8 @@ class Handwriting {
     if (release) {
       await gesture.up();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 900));
-      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(pause ~/ 2);
+      await tester.pump(pause ~/ 2);
     }
   }
 

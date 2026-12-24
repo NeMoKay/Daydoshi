@@ -13,6 +13,8 @@ class Word {
   });
 
   static const int ownLevel = 0;
+  static const int collectionLevel = 9;
+  static const int _lastOfficialId = 20000;
   static const int _firstOwnId = 1000000;
   static const int _ownIdRange = 0x1000000000000;
 
@@ -31,6 +33,25 @@ class Word {
 
   bool get isOwn {
     return level == ownLevel;
+  }
+
+  bool get isAddition {
+    return !isOwn && id > _lastOfficialId;
+  }
+
+  bool get isFromCollection {
+    return level == collectionLevel;
+  }
+
+  static String levelName(int level) {
+    switch (level) {
+      case ownLevel:
+        return 'словарь';
+      case collectionLevel:
+        return 'коллекция';
+      default:
+        return 'HSK $level';
+    }
   }
 
   bool get hasExample {

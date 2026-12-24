@@ -1,5 +1,4 @@
 import argparse
-import json
 import re
 import subprocess
 import wave
@@ -9,7 +8,8 @@ import numpy as np
 import sherpa_onnx
 from pypinyin import Style, lazy_pinyin, pinyin
 
-HSK_LEVELS = (1, 2, 3, 4)
+from word_source import load_words
+
 SPEAKER = 11
 WORD_SPEEDS = (0.85, 0.8, 0.95, 0.75, 1.0)
 EXAMPLE_SPEEDS = (0.9, 0.85, 1.0)
@@ -229,8 +229,7 @@ def main():
     parser.add_argument("--limit", type=int)
     options = parser.parse_args()
 
-    all_words = json.loads(options.hsk.read_text(encoding="utf-8"))
-    words = [word for word in all_words if word["level"] in HSK_LEVELS]
+    words = load_words(options.hsk)
     lexicon_path = options.work_dir / f"lexicon-{options.part}.txt"
     write_lexicon(lexicon_path, words, read_lexicon(options.voice / "lexicon-zh.txt"))
     voice = open_voice(options.voice, lexicon_path, 2)

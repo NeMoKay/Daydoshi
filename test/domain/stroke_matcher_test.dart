@@ -51,7 +51,7 @@ void main() {
       for (final word in storage.storage.content.loadWords())
         ...word.characters,
     };
-    expect(signs.length, 1096);
+    expect(signs.length, 1740);
     for (final sign in signs) {
       final strokes = strokesOf(sign);
       expect(strokes.outlines.length, strokes.medians.length, reason: sign);
@@ -89,6 +89,43 @@ void main() {
       isFalse,
     );
     expect(matches([line.first], 6), isFalse);
+  });
+
+  test('упрощённая проверка прощает черту без крючка и точку щелчком', () {
+    const forgiving = StrokeMatcher.forgiving();
+    final hooked = strokesOf('小');
+    final median = hooked.medians[0];
+    final lowest = median.reduce((left, right) {
+      return left.y < right.y ? left : right;
+    });
+    bool accepts(StrokeMatcher matcher, List<StrokePoint> drawn, int index) {
+      return matcher.matches(
+        drawn: drawn,
+        character: hooked,
+        strokeIndex: index,
+        outlineVisible: false,
+      );
+    }
+
+    expect(accepts(forgiving, [median.first, lowest], 0), isTrue);
+    expect(accepts(forgiving, [lowest, median.first], 0), isFalse);
+    expect(accepts(forgiving, median, 1), isFalse);
+
+    final dotted = strokesOf('点');
+    final dot = dotted.medians[5];
+    final middle = dot[dot.length ~/ 2];
+    bool acceptsDot(StrokeMatcher matcher, StrokePoint point) {
+      return matcher.matches(
+        drawn: [point],
+        character: dotted,
+        strokeIndex: 5,
+        outlineVisible: false,
+      );
+    }
+
+    expect(acceptsDot(forgiving, middle), isTrue);
+    expect(acceptsDot(matcher, middle), isFalse);
+    expect(acceptsDot(forgiving, dotted.medians[0].first), isFalse);
   });
 
   test('слово пишется сначала по контуру, потом по памяти', () {

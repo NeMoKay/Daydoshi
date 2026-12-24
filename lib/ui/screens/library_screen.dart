@@ -4,6 +4,7 @@ import '../../app/study_controller.dart';
 import '../../domain/word_list.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
+import '../theme/palette.dart';
 import '../widgets/folder_card.dart';
 import '../widgets/level_folders.dart';
 import '../widgets/list_actions.dart';
@@ -41,6 +42,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         controller.levelList(level),
         ...controller.topicLists(level),
       ],
+      for (final collection in controller.collections) ...collection.lists,
     ];
     return lists.where((list) {
       return list.title.toLowerCase().contains(needle);
@@ -60,18 +62,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final query = _text.text.trim();
     return PageBody(
       children: [
-        RoundedField(
-          controller: _text,
-          hint: 'Название списка: еда, учёба, время',
-          onChanged: (value) {
-            setState(() {});
-          },
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Библиотека',
+                style: AppText.display(context, size: 32),
+              ),
+            ),
+            SizedBox(
+              width: 400,
+              child: RoundedField(
+                controller: _text,
+                hint: 'Название списка: еда, учёба, время',
+                onChanged: (value) {
+                  setState(() {});
+                },
+              ),
+            ),
+          ],
         ),
         if (query.isEmpty) ...[
           const SectionTitle('Коллекции'),
           const LevelFolders(),
+          const SectionTitle('По интересам'),
+          const ThemeFolders(),
           const SectionTitle('Справочник'),
-          FolderGrid(folders: _reference(context)),
+          FolderGrid(folders: _reference(context), widestFolder: 360),
           const SectionTitle('Мои списки'),
           WordListGrid(
             first: AddListCard(label: 'Новый список', onPressed: _create),
@@ -94,11 +111,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   List<FolderCard> _reference(BuildContext context) {
+    final palette = Palette.of(context);
     return [
       FolderCard(
         sheet: '一  二  三',
         title: 'Основы',
         description: 'тоны, звуки, черты, числа',
+        colors: palette.paper(2),
         onPressed: () {
           _open(const BasicsScreen());
         },
@@ -107,6 +126,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         sheet: '把  被  比',
         title: 'Грамматика',
         description: 'правила с примерами',
+        colors: palette.paper(3),
         onPressed: () {
           _open(const GrammarScreen());
         },
@@ -115,6 +135,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         sheet: 'bā  bá  bǎ  bà',
         title: 'Пиньинь',
         description: 'все слоги по тонам',
+        colors: palette.paper(4),
+        showsPinyin: true,
         onPressed: () {
           _open(const PinyinScreen());
         },

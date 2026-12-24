@@ -7,11 +7,14 @@ import '../study_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import 'copy_button.dart';
 import 'example_card.dart';
 import 'level_badge.dart';
 import 'list_actions.dart';
 import 'neutral_note.dart';
 import 'pressable.dart';
+import 'word_cover.dart';
+import 'writing_practice.dart';
 
 String statusTitle(WordStatus status) {
   switch (status) {
@@ -74,6 +77,7 @@ class WordButtons extends StatelessWidget {
     final palette = Palette.of(context);
     final controller = StudyScope.of(context);
     final status = controller.statusOf(word);
+    final characters = controller.strokesOf(word);
     return Wrap(
       spacing: 10,
       runSpacing: 10,
@@ -88,6 +92,17 @@ class WordButtons extends StatelessWidget {
             addWordToList(context, word);
           },
         ),
+        if (characters.isNotEmpty)
+          PillButton(
+            label: 'Написать',
+            icon: AppIcons.scribbleLoop,
+            color: palette.surfaceMuted,
+            foreground: palette.text,
+            compact: true,
+            onPressed: () {
+              showWritingPractice(context, characters);
+            },
+          ),
         if (status == WordStatus.known)
           PillButton(
             label: 'Вернуть в изучение',
@@ -116,59 +131,76 @@ class WordButtons extends StatelessWidget {
 }
 
 Future<void> showWordDialog(BuildContext context, Word word) {
-  final palette = Palette.of(context);
   return showDialog<void>(
     context: context,
     builder: (context) {
-      return Dialog(
-        backgroundColor: palette.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(36)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(28, 24, 24, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: SelectableText(
-                          word.hanzi,
-                          style: AppText.hanzi(context, size: 72),
-                        ),
-                      ),
-                    ),
-                    RoundIconButton(
-                      icon: AppIcons.x,
-                      tooltip: 'Закрыть',
-                      color: palette.surfaceMuted,
-                      foreground: palette.text,
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                  ],
-                ),
-                if (word.traditional != word.hanzi)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: SelectableText(
-                      'Традиционные: ${word.traditional}',
-                      style: AppText.muted(context),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                StudyWordPanel(word: word),
-              ],
-            ),
-          ),
-        ),
-      );
+      return _WordDialog(word: word);
     },
   );
+}
+
+class _WordDialog extends StatelessWidget {
+  const _WordDialog({required this.word});
+
+  final Word word;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Dialog(
+      backgroundColor: palette.surface,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(36)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 580),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              WordCover(
+                word: word,
+                actions: [
+                  CopyButton(
+                    text: word.hanzi,
+                    tooltip: 'Скопировать слово',
+                    size: 44,
+                    color: palette.surface,
+                  ),
+                  const SizedBox(width: 8),
+                  RoundIconButton(
+                    icon: AppIcons.x,
+                    tooltip: 'Закрыть',
+                    color: palette.surface,
+                    foreground: palette.text,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 6, 24, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (word.traditional != word.hanzi)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8, bottom: 6),
+                        child: SelectableText(
+                          'Традиционные: ${word.traditional}',
+                          style: AppText.muted(context),
+                        ),
+                      ),
+                    StudyWordPanel(word: word),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

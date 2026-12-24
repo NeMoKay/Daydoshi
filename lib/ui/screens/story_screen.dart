@@ -1,17 +1,22 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
 import '../../app/text_studio.dart';
 import '../../domain/analysis/study_prompts.dart';
 import '../../domain/word_list.dart';
+import '../copy_text.dart';
 import '../plural.dart';
 import '../services_scope.dart';
 import '../study_scope.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
+import '../theme/topic_look.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/copy_button.dart';
+import '../widgets/paper_cover.dart';
 import '../widgets/pressable.dart';
 import '../widgets/reading_switches.dart';
 import '../widgets/sentence_block.dart';
@@ -39,8 +44,6 @@ class StoryScreen extends StatefulWidget {
 }
 
 class _StoryScreenState extends State<StoryScreen> {
-  static const Duration _change = Duration(milliseconds: 320);
-
   ReadingText? _opened;
   Speaker? _speaker;
   final Set<ReadingLayer> _layers = {};
@@ -137,8 +140,8 @@ class _StoryScreenState extends State<StoryScreen> {
 
   Future<void> _copyPrompt() async {
     final prompt = StudyPrompts.story(widget.list);
-    await Clipboard.setData(ClipboardData(text: prompt));
-    if (mounted) {
+    final isCopied = await copyText(context, prompt);
+    if (isCopied && mounted) {
       showNote(
         context,
         'Запрос со словами списка скопирован. Вставь его в любую нейросеть, '
@@ -149,125 +152,192 @@ class _StoryScreenState extends State<StoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    final text = _text;
-    final words = wordsCount(text.listWords);
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
+          constraints: const BoxConstraints(maxWidth: 1240),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    RoundIconButton(
-                      icon: AppIcons.x,
-                      tooltip: 'Назад',
-                      color: palette.surface,
-                      foreground: palette.text,
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                    const Spacer(),
-                    RoundIconButton(
-                      icon: AppIcons.copy,
-                      tooltip: 'Скопировать запрос для нейросети',
-                      color: palette.surface,
-                      foreground: palette.text,
-                      onPressed: _copyPrompt,
-                    ),
-                    const SizedBox(width: 8),
-                    PillButton(
-                      label: 'Новая история',
-                      icon: AppIcons.starFour,
-                      color: palette.highlight,
-                      foreground: palette.onHighlight,
-                      compact: true,
-                      onPressed: _writeNew,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text(text.title, style: AppText.hanzi(context, size: 32)),
-                const SizedBox(height: 4),
-                Text(
-                  '${text.translation} · из списка «${widget.list.title}» '
-                  'здесь $words',
-                  style: AppText.muted(context),
-                ),
-                const SizedBox(height: 14),
-                ReadingSwitches(layers: _layers, onToggled: _toggleLayer),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: Container(
-                    width: double.infinity,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: ValueListenableBuilder<String?>(
-                      valueListenable: _speaker!.playing,
-                      builder: (context, playing, child) {
-                        return AnimatedSwitcher(
-                          duration: _change,
-                          child: ListView(
-                            key: ValueKey(text.code),
-                            padding: const EdgeInsets.all(14),
-                            children: [
-                              for (final sentence in text.sentences)
-                                SentenceBlock(
-                                  sentence: sentence,
-                                  layers: _layers,
-                                  highlighted: playing == sentence.audio,
-                                  onPressed: () {
-                                    _playOne(sentence.number - 1);
-                                  },
-                                  action: RoundIconButton(
-                                    icon: AppIcons.lightbulb,
-                                    tooltip:
-                                        'Разобрать предложение '
-                                        '${sentence.number}',
-                                    size: 38,
-                                    color: palette.surfaceMuted,
-                                    foreground: palette.text,
-                                    onPressed: () {
-                                      _explain(sentence.number);
-                                    },
-                                  ),
-                                ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(child: _player(context)),
-                    if (_position > 0 && !_playing) ...[
-                      const SizedBox(width: 10),
-                      RoundIconButton(
-                        icon: AppIcons.arrowCounterClockwise,
-                        tooltip: 'Слушать сначала',
-                        size: 62,
-                        color: palette.surface,
-                        foreground: palette.text,
-                        onPressed: _startOver,
-                      ),
-                    ],
-                  ],
-                ),
+                SizedBox(width: 340, child: _cover(context)),
+                const SizedBox(width: 20),
+                Expanded(child: _page(context)),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _cover(BuildContext context) {
+    final palette = Palette.of(context);
+    final look = TopicLook.of(widget.list);
+    final paper = palette.paper(look.paper);
+    final text = _text;
+    return PaperCover(
+      paper: paper,
+      sign: look.sign,
+      signPlace: const Alignment(1.5, 0.1),
+      waveHeight: 170,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(26, 24, 26, 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: RoundIconButton(
+                icon: AppIcons.x,
+                tooltip: 'Назад',
+                color: palette.surface,
+                foreground: palette.text,
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              text.title,
+              style: AppText.hanzi(
+                context,
+                size: 40,
+              ).copyWith(height: 1.2, color: paper.onPocket),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              text.translation,
+              style: AppText.heading(
+                context,
+                size: 19,
+              ).copyWith(color: paper.onPocket),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Из списка «${widget.list.title}» здесь '
+              '${wordsCount(text.listWords)}.',
+              style: AppText.body(context).copyWith(color: paper.onPocket),
+            ),
+            const Spacer(),
+            _player(context),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: PillButton(
+                    label: 'Новая история',
+                    icon: AppIcons.starFour,
+                    color: palette.surface,
+                    foreground: palette.text,
+                    compact: true,
+                    onPressed: _writeNew,
+                  ),
+                ),
+                if (_position > 0 && !_playing) ...[
+                  const SizedBox(width: 10),
+                  RoundIconButton(
+                    icon: AppIcons.arrowCounterClockwise,
+                    tooltip: 'Слушать сначала',
+                    color: palette.surface,
+                    foreground: palette.text,
+                    onPressed: _startOver,
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final palette = Palette.of(context);
+    final text = _text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: ReadingSwitches(layers: _layers, onToggled: _toggleLayer),
+            ),
+            PillButton(
+              label: 'Запрос для нейросети',
+              color: palette.surface,
+              foreground: palette.text,
+              compact: true,
+              onPressed: _copyPrompt,
+            ),
+            const SizedBox(width: 10),
+            CopyButton(
+              text: [for (final sentence in text.sentences) sentence.chinese]
+                  .join('\n'),
+              tooltip: 'Скопировать историю',
+              size: 44,
+              color: palette.surface,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: PaperSheet(
+            radius: 32,
+            clips: true,
+            child: ValueListenableBuilder<String?>(
+              valueListenable: _speaker!.playing,
+              builder: (context, playing, child) {
+                return AnimatedSwitcher(
+                  duration: AppMotion.change,
+                  switchInCurve: AppMotion.arrive,
+                  child: ListView.builder(
+                    key: ValueKey(text.code),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: text.sentences.length,
+                    itemBuilder: (context, index) {
+                      return _sentence(context, index, playing);
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sentence(BuildContext context, int index, String? playing) {
+    final palette = Palette.of(context);
+    final sentence = _text.sentences[index];
+    return SentenceBlock(
+      sentence: sentence,
+      layers: _layers,
+      highlighted: playing == sentence.audio,
+      onPressed: () {
+        _playOne(index);
+      },
+      action: Row(
+        children: [
+          CopyButton(
+            text: sentence.chinese,
+            tooltip: 'Скопировать предложение ${sentence.number}',
+          ),
+          const SizedBox(width: 8),
+          RoundIconButton(
+            icon: AppIcons.lightbulb,
+            tooltip: 'Разобрать предложение ${sentence.number}',
+            size: 38,
+            color: palette.surfaceMuted,
+            foreground: palette.text,
+            onPressed: () {
+              _explain(sentence.number);
+            },
+          ),
+        ],
       ),
     );
   }
@@ -280,20 +350,24 @@ class _StoryScreenState extends State<StoryScreen> {
     return Pressable(
       semanticLabel: _playing ? 'Остановить' : 'Слушать историю',
       color: palette.strong,
-      radius: 22,
+      radius: 26,
+      depth: PaperDepth.lifted,
       onPressed: _togglePlaying,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
       child: Row(
         children: [
           Icon(
             _playing ? AppIcons.stopCircleFill : AppIcons.playCircleFill,
-            size: 38,
+            size: 40,
             color: palette.onStrong,
           ),
           const SizedBox(width: 14),
-          Text(
-            _playing ? 'остановить' : waiting,
-            style: AppText.body(context).copyWith(color: palette.onStrong),
+          Expanded(
+            child: Text(
+              _playing ? 'остановить' : waiting,
+              style: AppText.title(context)
+                  .copyWith(height: 1.2, color: palette.onStrong),
+            ),
           ),
         ],
       ),

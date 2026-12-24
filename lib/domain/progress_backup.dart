@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'practice/practice_log.dart';
 import 'study_event.dart';
 import 'study_settings.dart';
 import 'word.dart';
@@ -36,6 +37,8 @@ class ProgressBackup {
     required this.favourites,
     required this.ownWords,
     required this.ownLists,
+    this.practice = const [],
+    this.seals = const {},
   });
 
   static const String format = 'daydoshi-progress';
@@ -47,6 +50,8 @@ class ProgressBackup {
   final List<String> favourites;
   final List<Word> ownWords;
   final List<OwnList> ownLists;
+  final List<PracticeAnswer> practice;
+  final Map<String, DateTime> seals;
 
   String encode() {
     return jsonEncode({
@@ -57,6 +62,11 @@ class ProgressBackup {
       'words': [for (final word in ownWords) _wordToMap(word)],
       'lists': [for (final list in ownLists) _listToMap(list)],
       'events': [for (final event in events) _eventToMap(event)],
+      'practice': [for (final answer in practice) _practiceToMap(answer)],
+      'seals': {
+        for (final entry in seals.entries)
+          entry.key: entry.value.millisecondsSinceEpoch,
+      },
     });
   }
 
@@ -90,6 +100,14 @@ class ProgressBackup {
         ownLists: [
           for (final item in data['lists'] as List) _listFromMap(item),
         ],
+        practice: [
+          for (final item in (data['practice'] ?? const []) as List)
+            ?_practiceFromMap(item),
+        ],
+        seals: {
+          for (final entry in ((data['seals'] ?? const {}) as Map).entries)
+            entry.key as String: _momentOf(entry.value as int),
+        },
       );
     } on TypeError {
       throw const BackupException('Файл прогресса повреждён.');
@@ -124,6 +142,34 @@ class ProgressBackup {
         isUtc: true,
       ),
     );
+  }
+
+  static Map<String, Object> _practiceToMap(PracticeAnswer answer) {
+    return {
+      'id': answer.id,
+      'kind': answer.kind.name,
+      'topic': answer.topic,
+      'passed': answer.passed,
+      'time': answer.createdAt.millisecondsSinceEpoch,
+    };
+  }
+
+  static PracticeAnswer? _practiceFromMap(dynamic item) {
+    final kind = PracticeKind.values.asNameMap()[item['kind']];
+    if (kind == null) {
+      return null;
+    }
+    return PracticeAnswer(
+      id: item['id'] as String,
+      kind: kind,
+      topic: item['topic'] as String,
+      passed: item['passed'] as bool,
+      createdAt: _momentOf(item['time'] as int),
+    );
+  }
+
+  static DateTime _momentOf(int milliseconds) {
+    return DateTime.fromMillisecondsSinceEpoch(milliseconds, isUtc: true);
   }
 
   static Map<String, Object> _wordToMap(Word word) {

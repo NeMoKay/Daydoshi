@@ -7,6 +7,8 @@ import '../../domain/word.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
+import '../widgets/hanzi_tiles.dart';
 import '../widgets/pressable.dart';
 import '../widgets/sound_button.dart';
 import '../widgets/tone_shape.dart';
@@ -73,7 +75,8 @@ class ToneCard extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Column(
                 children: [
-                  Text(word.hanzi, style: AppText.hanzi(context, size: 92)),
+                  HanziTiles(word: word, cell: 112),
+                  const SizedBox(height: 8),
                   AnimatedOpacity(
                     opacity: exercise.isComplete ? 1 : 0,
                     duration: const Duration(milliseconds: 220),
@@ -116,7 +119,7 @@ class ToneCard extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: _ToneButton(
+                    child: ToneButton(
                       tone: tone,
                       onPressed: exercise.isComplete
                           ? null
@@ -162,7 +165,7 @@ class _ToneSlot extends StatelessWidget {
             semanticLabel: shown == null
                 ? syllable.plain
                 : '${syllable.plain}, ${toneTitle(shown)}',
-            color: active ? palette.cardButton : Colors.transparent,
+            color: active ? palette.surfaceMuted : Colors.transparent,
             radius: 22,
             onPressed: chosen == null || complete
                 ? null
@@ -227,8 +230,8 @@ class _ToneSlot extends StatelessWidget {
   }
 }
 
-class _ToneButton extends StatelessWidget {
-  const _ToneButton({required this.tone, required this.onPressed});
+class ToneButton extends StatelessWidget {
+  const ToneButton({super.key, required this.tone, required this.onPressed});
 
   final int tone;
   final VoidCallback? onPressed;
@@ -241,8 +244,13 @@ class _ToneButton extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       child: Pressable(
         semanticLabel: 'Тон $tone, ${toneTitle(tone)}',
-        color: palette.cardButton,
+        color: Color.lerp(
+          palette.card,
+          palette.toneColor(tone),
+          palette.isDaydoshi ? 0.2 : 0.13,
+        )!,
         radius: 22,
+        depth: PaperDepth.low,
         onPressed: onPressed,
         padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
         child: ExcludeSemantics(

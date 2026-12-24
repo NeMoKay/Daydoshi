@@ -52,18 +52,21 @@ flutter:
           weight: 500
         - asset: assets/fonts/ShilaoSans-Bold.ttf
           weight: 700
-    - family: PhosphorLight
+    - family: PhosphorRegular
       fonts:
-        - asset: assets/fonts/Phosphor-Light.ttf
+        - asset: assets/fonts/Phosphor-Regular.ttf
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/Phosphor-Duotone.ttf
     - family: PhosphorBold
       fonts:
         - asset: assets/fonts/Phosphor-Bold.ttf
     - family: PhosphorFill
       fonts:
         - asset: assets/fonts/Phosphor-Fill.ttf
-    - family: Unbounded
+    - family: ShilaoDisplay
       fonts:
-        - asset: assets/fonts/Unbounded.ttf
+        - asset: assets/fonts/ShilaoDisplay.ttf
     - family: ShilaoKai
       fonts:
         - asset: assets/fonts/ShilaoKai-Regular.ttf

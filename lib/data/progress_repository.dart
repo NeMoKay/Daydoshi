@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:sqlite3/common.dart';
 
+import '../domain/practice/practice_log.dart';
 import '../domain/progress_backup.dart';
 import '../domain/study_event.dart';
 import '../domain/study_settings.dart';
@@ -58,6 +59,19 @@ class ProgressRepository {
         read_at INTEGER NOT NULL,
         PRIMARY KEY(list_id, code)
       ) WITHOUT ROWID;
+    ''',
+    '''
+      CREATE TABLE practice(
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        passed INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE seals(
+        code TEXT PRIMARY KEY,
+        earned_at INTEGER NOT NULL
+      );
     ''',
   ];
 
@@ -151,7 +165,11 @@ class ProgressRepository {
   }
 
   void deleteAllEvents() {
-    _database.execute('DELETE FROM events');
+    _together(() {
+      _database.execute('DELETE FROM events');
+      _database.execute('DELETE FROM practice');
+      _database.execute('DELETE FROM seals');
+    });
   }
 
   void deleteEventsOf(Iterable<int> wordIds) {
@@ -164,6 +182,75 @@ class ProgressRepository {
       }
       statement.close();
     });
+  }
+
+  List<PracticeAnswer> loadPractice() {
+    final rows = _database.select(
+      'SELECT * FROM practice ORDER BY created_at, id',
+    );
+    final answers = <PracticeAnswer>[];
+    for (final row in rows) {
+      final kind = PracticeKind.values.asNameMap()[row['kind']];
+      if (kind == null) {
+        continue;
+      }
+      answers.add(
+        PracticeAnswer(
+          id: row['id'] as String,
+          kind: kind,
+          topic: row['topic'] as String,
+          passed: row['passed'] == 1,
+          createdAt: _momentOf(row['created_at'] as int),
+        ),
+      );
+    }
+    return answers;
+  }
+
+  PracticeAnswer recordPractice({
+    required PracticeKind kind,
+    required String topic,
+    required bool passed,
+    required DateTime moment,
+  }) {
+    final answer = PracticeAnswer(
+      id: _newIdentifier(),
+      kind: kind,
+      topic: topic,
+      passed: passed,
+      createdAt: _momentOf(moment.millisecondsSinceEpoch),
+    );
+    _insertPractice(answer);
+    return answer;
+  }
+
+  void _insertPractice(PracticeAnswer answer) {
+    _database.execute('INSERT OR IGNORE INTO practice VALUES(?, ?, ?, ?, ?)', [
+      answer.id,
+      answer.kind.name,
+      answer.topic,
+      answer.passed ? 1 : 0,
+      answer.createdAt.millisecondsSinceEpoch,
+    ]);
+  }
+
+  Map<String, DateTime> loadSeals() {
+    final rows = _database.select('SELECT * FROM seals ORDER BY earned_at');
+    return {
+      for (final row in rows)
+        row['code'] as String: _momentOf(row['earned_at'] as int),
+    };
+  }
+
+  void saveSeal(String code, DateTime moment) {
+    _database.execute('INSERT OR IGNORE INTO seals VALUES(?, ?)', [
+      code,
+      moment.millisecondsSinceEpoch,
+    ]);
+  }
+
+  static DateTime _momentOf(int milliseconds) {
+    return DateTime.fromMillisecondsSinceEpoch(milliseconds, isUtc: true);
   }
 
   StudySettings loadSettings() {
@@ -350,6 +437,8 @@ class ProgressRepository {
       favourites: loadFavouriteLists().toList(),
       ownWords: loadOwnWords(),
       ownLists: loadOwnLists(),
+      practice: loadPractice(),
+      seals: loadSeals(),
     );
   }
 
@@ -365,6 +454,8 @@ class ProgressRepository {
       for (final listId in backup.favourites) {
         addFavouriteList(listId, moment);
       }
+      backup.practice.forEach(_insertPractice);
+      backup.seals.forEach(saveSeal);
       if (startsEmpty) {
         saveSettings(backup.settings);
       }

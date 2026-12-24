@@ -84,6 +84,7 @@ void main() {
 
   for (final theme in AppTheme.values) {
     testWidgets('экраны темы ${theme.name}', (tester) async {
+      debugDisableShadows = false;
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = windowSize;
       addTearDown(tester.view.reset);
@@ -120,7 +121,7 @@ void main() {
       await capture(tester, '${name}_02_home');
       await tester.drag(find.text('Избранное'), const Offset(0, -520));
       await capture(tester, '${name}_03_home_bottom');
-      await tester.drag(find.text('Прогресс'), const Offset(0, 900));
+      await tester.drag(find.text('Избранное'), const Offset(0, 900));
       await tester.pumpAndSettle();
 
       onlyMode(StudyMode.meaning);
@@ -141,6 +142,23 @@ void main() {
       await save(tester, '${name}_07_answer_flies');
       await tester.pumpAndSettle();
       await press(tester, tip('Закончить урок'));
+
+      await press(tester, find.text('Начать урок'));
+      var answers = 0;
+      while (find.text('Урок пройден').evaluate().isEmpty && answers < 60) {
+        await tester.sendKeyEvent(
+          answers == 1
+              ? LogicalKeyboardKey.arrowLeft
+              : LogicalKeyboardKey.arrowRight,
+        );
+        await tester.pumpAndSettle();
+        answers += 1;
+        if (answers == 5) {
+          await save(tester, '${name}_28_combo');
+        }
+      }
+      await capture(tester, '${name}_27_summary');
+      await press(tester, find.text('Готово'));
 
       onlyMode(StudyMode.writing);
       await tester.pumpAndSettle();
@@ -191,6 +209,7 @@ void main() {
       await capture(tester, '${name}_26_pasted');
 
       await press(tester, find.text('прогресс'));
+      await press(tester, find.text('цели'));
       await capture(tester, '${name}_12_goals');
       await press(tester, find.text('статистика'));
       await capture(tester, '${name}_13_statistics');
@@ -225,6 +244,7 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(storage.dispose);
+      debugDisableShadows = true;
     });
   }
 }

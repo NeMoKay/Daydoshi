@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
 
 class FoldingCard extends StatelessWidget {
   const FoldingCard({
@@ -13,6 +14,7 @@ class FoldingCard extends StatelessWidget {
     required this.child,
     this.subtitle,
     this.number,
+    this.raised = false,
   });
 
   static const Duration _duration = Duration(milliseconds: 180);
@@ -21,6 +23,7 @@ class FoldingCard extends StatelessWidget {
   final String? subtitle;
   final int? number;
   final bool open;
+  final bool raised;
   final VoidCallback onPressed;
   final Widget child;
 
@@ -36,11 +39,19 @@ class FoldingCard extends StatelessWidget {
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            color: raised ? palette.surface : null,
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: open ? palette.highlight : palette.cardMark,
-              width: 1.4,
+              color: open
+                  ? palette.highlight
+                  : raised
+                  ? palette.surface
+                  : palette.cardMark,
+              width: open ? 2 : 1.4,
             ),
+            boxShadow: raised
+                ? PaperShadow.of(palette, PaperDepth.low)
+                : const [],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -51,7 +62,12 @@ class FoldingCard extends StatelessWidget {
                 child: InkWell(
                   onTap: onPressed,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      raised ? 20 : 14,
+                      raised ? 15 : 12,
+                      raised ? 20 : 14,
+                      raised ? 15 : 12,
+                    ),
                     child: Row(
                       children: [
                         if (mark != null) ...[
@@ -93,7 +109,12 @@ class FoldingCard extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 child: open
                     ? Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                        padding: EdgeInsets.fromLTRB(
+                          raised ? 22 : 16,
+                          4,
+                          raised ? 22 : 16,
+                          raised ? 22 : 18,
+                        ),
                         child: child,
                       )
                     : const SizedBox(width: double.infinity),

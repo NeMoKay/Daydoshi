@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:fsrs/fsrs.dart';
 
 import 'calendar_day.dart';
@@ -6,10 +8,33 @@ import 'study_event.dart';
 enum WordStatus { fresh, learning, learned, known }
 
 class WordProgress {
+  static const int calmRun = 4;
+
   Card? card;
   bool markedKnown = false;
   bool returnedToStudy = false;
   DateTime? learnedAt;
+  DateTime? answeredAt;
+  int answers = 0;
+  int mistakes = 0;
+  int rightRun = 0;
+
+  bool get isHard {
+    return mistakes > 1 && rightRun < calmRun && !markedKnown;
+  }
+
+  double get hardness {
+    return mistakes / (answers + 2);
+  }
+}
+
+class ModeCount {
+  int answers = 0;
+  int passed = 0;
+
+  double? get share {
+    return answers == 0 ? null : passed / answers;
+  }
 }
 
 class DayActivity {
@@ -61,7 +86,14 @@ class ProgressBook {
     for (final mode in StudyMode.values) mode: <int, WordProgress>{},
   };
   final Map<CalendarDay, DayActivity> _activity = {};
+  final Map<StudyMode, ModeCount> _counts = {
+    for (final mode in StudyMode.values) mode: ModeCount(),
+  };
   final Set<String> _appliedEvents = {};
+  int _run = 0;
+  int _bestRun = 0;
+  int _nightAnswers = 0;
+  int _dawnAnswers = 0;
 
   void apply(StudyEvent event) {
     if (!_appliedEvents.add(event.id)) {
@@ -90,6 +122,9 @@ class ProgressBook {
     final result = _scheduler.reviewCard(card, rating, reviewDateTime: moment);
     progress.card = result.card;
     progress.markedKnown = false;
+    progress.answeredAt = event.createdAt;
+
+    _countAnswer(progress, event);
 
     final day = _activity.putIfAbsent(
       CalendarDay.of(event.createdAt),
@@ -103,6 +138,115 @@ class ProgressBook {
       progress.learnedAt = event.createdAt;
       day.addLearned(event.mode);
     }
+  }
+
+  void _countAnswer(WordProgress progress, StudyEvent event) {
+    final count = _counts[event.mode]!;
+    count.answers += 1;
+    progress.answers += 1;
+    if (event.passed) {
+      count.passed += 1;
+      progress.rightRun += 1;
+      _run += 1;
+      _bestRun = max(_bestRun, _run);
+    } else {
+      progress.mistakes += 1;
+      progress.rightRun = 0;
+      _run = 0;
+    }
+    final hour = event.createdAt.toLocal().hour;
+    if (hour < 4 || hour == 23) {
+      _nightAnswers += 1;
+    } else if (hour < 8) {
+      _dawnAnswers += 1;
+    }
+  }
+
+  ModeCount countOf(StudyMode mode) {
+    return _counts[mode]!;
+  }
+
+  int get bestRun {
+    return _bestRun;
+  }
+
+  int get nightAnswers {
+    return _nightAnswers;
+  }
+
+  int get dawnAnswers {
+    return _dawnAnswers;
+  }
+
+  List<int> hardWords({int limit = 30}) {
+    final hardness = <int, double>{};
+    for (final words in _progress.values) {
+      for (final MapEntry(key: id, value: progress) in words.entries) {
+        if (progress.isHard) {
+          hardness[id] = max(hardness[id] ?? 0, progress.hardness);
+        }
+      }
+    }
+    final ids = hardness.keys.toList();
+    ids.sort((left, right) {
+      final byHardness = hardness[right]!.compareTo(hardness[left]!);
+      return byHardness == 0 ? left.compareTo(right) : byHardness;
+    });
+    return ids.take(limit).toList();
+  }
+
+  List<int> recentWords() {
+    final moments = <int, DateTime>{};
+    for (final words in _progress.values) {
+      for (final MapEntry(key: id, value: progress) in words.entries) {
+        final moment = progress.answeredAt;
+        final known = moments[id];
+        if (moment != null && (known == null || known.isBefore(moment))) {
+          moments[id] = moment;
+        }
+      }
+    }
+    final ids = moments.keys.toList();
+    ids.sort((left, right) {
+      final byMoment = moments[right]!.compareTo(moments[left]!);
+      return byMoment == 0 ? left.compareTo(right) : byMoment;
+    });
+    return ids;
+  }
+
+  int mistakesIn(int wordId) {
+    return _progress.values.fold(0, (sum, words) {
+      return sum + (words[wordId]?.mistakes ?? 0);
+    });
+  }
+
+  List<int> dueByDay(
+    CalendarDay today, {
+    required int days,
+    required Iterable<StudyMode> modes,
+    required bool Function(int wordId) includes,
+  }) {
+    final counts = List.filled(days, 0);
+    final places = {
+      for (var index = 0; index < days; index += 1)
+        today.plusDays(index): index,
+    };
+    for (final mode in modes) {
+      for (final MapEntry(key: id, value: progress)
+          in _progress[mode]!.entries) {
+        final card = progress.card;
+        final waits = card != null && !progress.markedKnown && includes(id);
+        if (!waits) {
+          continue;
+        }
+        final day = CalendarDay.of(card.due);
+        final place = day.compareTo(today) < 0 ? 0 : places[day];
+        if (place != null) {
+          counts[place] += 1;
+        }
+      }
+    }
+    return counts;
   }
 
   WordProgress? progressOf(int wordId, StudyMode mode) {
@@ -156,17 +300,34 @@ class ProgressBook {
     return _activity[day] ?? DayActivity();
   }
 
-  int streakOn(CalendarDay today) {
+  int streakOn(CalendarDay today, {Set<CalendarDay> practiced = const {}}) {
+    bool isBusy(CalendarDay day) {
+      return activityOn(day).answers > 0 || practiced.contains(day);
+    }
+
     var day = today;
-    if (activityOn(day).answers == 0) {
+    if (!isBusy(day)) {
       day = day.plusDays(-1);
     }
     var streak = 0;
-    while (activityOn(day).answers > 0) {
+    while (isBusy(day)) {
       streak += 1;
       day = day.plusDays(-1);
     }
     return streak;
+  }
+
+  int bestStreak({Set<CalendarDay> practiced = const {}}) {
+    final days = {..._activity.keys, ...practiced}.toList()..sort();
+    var best = 0;
+    var streak = 0;
+    CalendarDay? last;
+    for (final day in days) {
+      streak = last != null && last.plusDays(1) == day ? streak + 1 : 1;
+      best = max(best, streak);
+      last = day;
+    }
+    return best;
   }
 
   int get totalAnswers {

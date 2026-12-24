@@ -257,7 +257,8 @@ class Clause {
       if (named && part.kinds.first != WordKind.time) {
         return WordKind.noun;
       }
-      final opens = index == 0 && part.kinds.first == WordKind.verb;
+      final starts = index == 0 || previousKind == WordKind.conjunction;
+      final opens = starts && part.kinds.first == WordKind.verb;
       if (opens && next != null && !_continuesVerb(next) && _acts(1)) {
         return WordKind.noun;
       }

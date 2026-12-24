@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/strokes.dart';
 import '../theme/palette.dart';
+import '../theme/app_icons.dart';
 import 'pressable.dart';
 import 'stroke_painting.dart';
+import 'writing_practice.dart';
 
 class StrokeDemo extends StatefulWidget {
   const StrokeDemo({super.key, required this.character, this.size = 132});
@@ -37,6 +39,29 @@ class _StrokeDemoState extends State<StrokeDemo>
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
+    final character = widget.character.character;
+    return Stack(
+      alignment: Alignment.bottomRight,
+      children: [
+        _demo(palette),
+        Padding(
+          padding: const EdgeInsets.all(6),
+          child: RoundIconButton(
+            icon: AppIcons.scribbleLoop,
+            tooltip: 'Написать $character',
+            size: 32,
+            color: palette.surface,
+            foreground: palette.text,
+            onPressed: () {
+              showWritingPractice(context, [widget.character]);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _demo(Palette palette) {
     return Pressable(
       semanticLabel: 'Показать, как пишется ${widget.character.character}',
       color: palette.surfaceMuted,

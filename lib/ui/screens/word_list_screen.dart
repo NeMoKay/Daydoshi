@@ -11,10 +11,13 @@ import '../study_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
+import '../theme/topic_look.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/list_actions.dart';
 import '../widgets/mode_icon.dart';
 import '../widgets/neutral_note.dart';
+import '../widgets/paper_cover.dart';
 import '../widgets/pressable.dart';
 import '../widgets/word_details.dart';
 import 'story_screen.dart';
@@ -82,90 +85,52 @@ class _WordListScreenState extends State<WordListScreen> {
     final narrow = MediaQuery.sizeOf(context).width < 1040;
     return Scaffold(
       backgroundColor: palette.page,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const _Clouds(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: narrow ? 360 : 420,
-                child: _ListOverview(list: list),
-              ),
-              Expanded(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 18, right: 18),
-                  decoration: BoxDecoration(
-                    color: palette.surface,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(32),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: narrow ? 352 : 408,
+              child: _ListOverview(list: list),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: PaperSheet(
+                radius: 34,
+                clips: true,
+                child: Column(
+                  children: [
+                    _FilterRow(
+                      filter: _filter,
+                      count: words.length,
+                      onSelected: (filter) {
+                        setState(() {
+                          _filter = filter;
+                        });
+                      },
                     ),
-                  ),
-                  child: Column(
-                    children: [
-                      _FilterRow(
-                        filter: _filter,
-                        count: words.length,
-                        onSelected: (filter) {
-                          setState(() {
-                            _filter = filter;
-                          });
-                        },
-                      ),
-                      Expanded(
-                        child: words.isEmpty
-                            ? _EmptyList(list: list, filter: _filter)
-                            : ListView.builder(
-                                padding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  0,
-                                  24,
-                                  12,
-                                ),
-                                itemCount: words.length,
-                                itemBuilder: (context, index) {
-                                  return _WordRow(
-                                    key: ValueKey(words[index].id),
-                                    word: words[index],
-                                    list: list,
-                                  );
-                                },
-                              ),
-                      ),
-                      if (list.words.isNotEmpty) _StudyButton(list: list),
-                    ],
-                  ),
+                    Expanded(
+                      child: words.isEmpty
+                          ? _EmptyList(list: list, filter: _filter)
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                              itemCount: words.length,
+                              itemBuilder: (context, index) {
+                                return _WordRow(
+                                  key: ValueKey(words[index].id),
+                                  word: words[index],
+                                  list: list,
+                                );
+                              },
+                            ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Clouds extends StatelessWidget {
-  const _Clouds();
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Palette.of(context).surface.withValues(alpha: 0.55);
-    return ExcludeSemantics(
-      child: Stack(
-        children: [
-          for (final place in const [Offset(-150, -90), Offset(120, -190)])
-            Positioned(
-              left: place.dx,
-              top: place.dy,
-              child: Container(
-                width: 420,
-                height: 420,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -178,50 +143,104 @@ class _ListOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     final controller = StudyScope.of(context);
+    final look = TopicLook.of(list);
+    final paper = palette.paper(look.paper);
     final mastered = controller.masteredIn(list);
-    final level = list.isOwn ? 'мой список' : 'HSK ${list.level}';
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 22, 26, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _ListToolbar(list: list),
-          const SizedBox(height: 26),
-          Text(list.title, style: AppText.display(context, size: 34)),
-          const SizedBox(height: 10),
-          Text(
-            '$level · выучено $mastered из ${list.words.length}',
-            style: AppText.muted(context),
-          ),
-          if (list.isOwn) ...[
-            const SizedBox(height: 18),
-            PillButton(
-              label: 'Добавить слова',
-              icon: AppIcons.plus,
-              color: Palette.of(context).surface,
-              foreground: Palette.of(context).text,
-              compact: true,
-              onPressed: () {
-                importIntoList(context, list);
-              },
-            ),
-          ],
-          const SizedBox(height: 36),
-          for (final pair in modeRows)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 22),
-              child: Row(
+    final total = list.words.length;
+    return PaperCover(
+      paper: paper,
+      sign: look.sign,
+      signSize: 330,
+      signPlace: const Alignment(1.5, 0.9),
+      waveHeight: 120,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 46,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final mode in pair)
-                    Expanded(
-                      child: _ModeButton(list: list, mode: mode),
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _ListToolbar(list: list),
+                      const SizedBox(height: 24),
+                      Text(
+                        list.title,
+                        style: AppText.display(
+                          context,
+                          size: 36,
+                        ).copyWith(color: paper.onPocket),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '${list.levelName} · выучено $mastered из $total',
+                        style: AppText.body(context)
+                            .copyWith(color: paper.onPocket),
+                      ),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: LinearProgressIndicator(
+                          value: total == 0 ? 0 : mastered / total,
+                          minHeight: 9,
+                          color: paper.onPocket,
+                          backgroundColor: paper.onPocket.withValues(
+                            alpha: 0.16,
+                          ),
+                        ),
+                      ),
+                      if (list.isOwn) ...[
+                        const SizedBox(height: 18),
+                        PillButton(
+                          label: 'Добавить слова',
+                          icon: AppIcons.plus,
+                          color: palette.surface,
+                          foreground: palette.text,
+                          compact: true,
+                          onPressed: () {
+                            importIntoList(context, list);
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 26),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      for (final pair in modeRows)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _ModeButton(
+                                  list: list,
+                                  mode: pair.first,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _ModeButton(list: list, mode: pair.last),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (list.words.isNotEmpty) _StudyButton(list: list),
+                    ],
+                  ),
                 ],
               ),
             ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -402,6 +421,8 @@ void _train(
 class _ModeButton extends StatelessWidget {
   const _ModeButton({required this.list, required this.mode});
 
+  static const double _height = 124;
+
   final WordList list;
   final StudyMode mode;
 
@@ -409,36 +430,56 @@ class _ModeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final controller = StudyScope.of(context);
-    final available = list.words.any((word) {
+    final able = list.words.where((word) {
       return controller.supports(word, mode);
-    });
+    }).toList();
+    final mastered = able.where((word) {
+      return controller.isMastered(word, mode);
+    }).length;
     return Opacity(
-      opacity: available ? 1 : 0.4,
-      child: Column(
-        children: [
-          Pressable(
-            semanticLabel: modeTitle(mode),
-            color: palette.strong,
-            radius: 38,
-            onPressed: available
-                ? () {
-                    _train(context, controller, list, [mode]);
-                  }
-                : null,
-            child: SizedBox.square(
-              dimension: 76,
-              child: Center(
-                child: ModeIcon(mode: mode, color: palette.onStrong),
+      opacity: able.isEmpty ? 0.45 : 1,
+      child: Pressable(
+        semanticLabel: modeTitle(mode),
+        color: palette.surface,
+        radius: 24,
+        depth: PaperDepth.card,
+        onPressed: able.isEmpty
+            ? null
+            : () {
+                _train(context, controller, list, [mode]);
+              },
+        child: ExcludeSemantics(
+          child: SizedBox(
+            height: _height,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      ModeIcon(mode: mode),
+                      const Spacer(),
+                      Text(
+                        '$mastered/${able.length}',
+                        style: AppText.muted(context).copyWith(fontSize: 13),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    modeTitle(mode).replaceFirst(' ', '\n'),
+                    style: AppText.body(context).copyWith(
+                      fontSize: 15,
+                      height: 1.18,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            modeTitle(mode).replaceFirst(' ', '\n'),
-            textAlign: TextAlign.center,
-            style: AppText.body(context).copyWith(fontSize: 14, height: 1.2),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -551,20 +592,21 @@ class _StudyButton extends StatelessWidget {
     final palette = Palette.of(context);
     final controller = StudyScope.of(context);
     final plan = controller.listPlan(list);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Pressable(
-        color: palette.strong,
-        radius: 20,
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        onPressed: () {
-          _train(context, controller, list, controller.settings.lessonModes);
-        },
-        child: Center(
-          child: Text(
-            plan.isEmpty ? 'повтор' : 'учить',
-            style: AppText.body(context).copyWith(color: palette.onStrong),
-          ),
+    return Pressable(
+      color: palette.strong,
+      radius: 26,
+      depth: PaperDepth.lifted,
+      padding: const EdgeInsets.symmetric(vertical: 19),
+      onPressed: () {
+        _train(context, controller, list, controller.settings.lessonModes);
+      },
+      child: Center(
+        child: Text(
+          plan.isEmpty ? 'повтор' : 'учить',
+          style: AppText.display(
+            context,
+            size: 19,
+          ).copyWith(color: palette.onStrong),
         ),
       ),
     );
@@ -607,7 +649,7 @@ class _WordRowState extends State<_WordRow> {
       },
       child: Pressable(
         color: palette.surface,
-        radius: 14,
+        radius: 16,
         onPressed: () {
           showWordDialog(context, word);
         },
@@ -664,7 +706,7 @@ class _WordRowState extends State<_WordRow> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: Text(
-                          word.isOwn ? 'словарь' : 'HSK ${word.level}',
+                          Word.levelName(word.level),
                           style: AppText.muted(context),
                         ),
                       ),

@@ -23,6 +23,10 @@ class SoundSpeaker implements Speaker {
   final AudioPlayer _player = AudioPlayer();
   final ValueNotifier<String?> _playing = ValueNotifier(null);
   Completer<bool>? _finished;
+  double _playerRate = 1;
+
+  @override
+  double rate = 1;
 
   @override
   ValueListenable<String?> get playing {
@@ -30,16 +34,20 @@ class SoundSpeaker implements Speaker {
   }
 
   @override
-  Future<bool> play(String asset) {
-    return _start(asset, AssetSource(asset.substring(_assetRoot.length)));
+  Future<bool> play(String asset, {double? rate}) {
+    return _start(
+      asset,
+      AssetSource(asset.substring(_assetRoot.length)),
+      rate ?? this.rate,
+    );
   }
 
   @override
   Future<bool> playFile(String path) {
-    return _start(path, DeviceFileSource(path));
+    return _start(path, DeviceFileSource(path), 1);
   }
 
-  Future<bool> _start(String name, Source source) async {
+  Future<bool> _start(String name, Source source, double rate) async {
     _finish(completed: false);
     final finished = Completer<bool>();
     _finished = finished;
@@ -50,6 +58,10 @@ class SoundSpeaker implements Speaker {
         return await finished.future;
       }
       await _player.play(source);
+      if (rate != _playerRate) {
+        _playerRate = rate;
+        await _player.setPlaybackRate(rate);
+      }
     } on Exception catch (error) {
       debugPrint('Не удалось проиграть $name: $error');
       if (identical(_finished, finished)) {

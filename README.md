@@ -6,22 +6,26 @@
 
 ## Что внутри
 
-- 2000 слов HSK 3.0, уровни 1–4 (список 2025 года): пиньинь, русский перевод, пример с переводом, разбивка по темам.
+- 4225 слов, уровни HSK 1–5: 3600 из официального списка HSK 3.0 2025 года и 625 частых слов сверх него. У каждого пиньинь, русский перевод и пример с переводом, слова разложены по темам.
+- Коллекции «Наруто», «Ван-Пис» и «Менеджер по продажам»: ещё 188 слов со своими папками и историями. В счёт уровней HSK они не идут.
 - Урок из четырёх видов заданий: прочитать, определить тоны, написать, произнести. Повторения подбирает алгоритм FSRS.
 - Тоны: слушаешь слово и выбираешь тон каждого слога. Пиньинь раскрашен по тонам, есть памятка со звуком.
 - Письмо мышью или пером: сначала по контуру, потом по памяти. Каждая черта проверяется на форму, место и направление.
-- Озвучка всех слов и примеров.
+- Озвучка всех слов и примеров. Скорость можно снизить в настройках.
+- Вкладка «практика»: пары тонов на слух, сборка фразы из слов, диктант, пропущенное слово, трудные слова и пробный экзамен на 25 вопросов для каждого уровня.
 - Проверка произношения через микрофон: отдельно звук и отдельно тон каждого слога, с рисунком нужного и услышанного тона.
 - Свои списки: из поиска, вставкой текста или из файла.
-- Истории со словами любого списка. Кнопка «Новая история» каждый раз собирает другой текст: всего их 1828, все с озвучкой. Перевод, пиньинь и пробелы между словами включаются отдельно.
+- Истории со словами любого списка. Кнопка «Новая история» каждый раз собирает другой текст: всего их 2262, все с озвучкой. Перевод, пиньинь и пробелы между словами включаются отдельно.
 - Разбор предложения: нажимаешь на слово и видишь только его чтение, роль и правило. Пока ничего не нажато, показана грамматика всей фразы. Разобрать можно и свой текст на вкладке «разбор».
 - Перевод вставленного текста на русский без интернета.
 - Справочник: 13 коротких уроков об основах, 81 правило грамматики с примерами и таблица пиньиня со звуком.
+- Предложения и слова копируются кнопкой.
 - Прописи в PDF.
 - Словарь на 97 тысяч статей: поиск по иероглифам, пиньиню и русскому переводу.
-- Цель на день, прогресс по уровням, статистика.
+- Цель на день, карта плавания по уровням, календарь занятий, прогноз повторений и печати за успехи.
 - Перенос прогресса файлом: «настройки» → «Сохранить в файл» и «Загрузить из файла».
-- Две темы: мятная и красно-чёрная с картой плавания и плакатом «Разыскивается».
+- Две темы: мятная и красно-чёрная. На главном экране бумажное море: небо меняется от утра до ночи, а движение можно выключить.
+- Всё управляется и мышью, и клавиатурой. Клавиши урока перечислены на главном экране, Esc везде возвращает назад.
 
 Что стоит знать о содержимом:
 
@@ -90,6 +94,7 @@ flutter test tool/screenshots/screens_test.dart
 База, озвучка и шрифт собираются так (исходники скачиваются отдельно):
 
 ```bash
+python3 tool/content/complete_words.py --hsk hsk3_words.json --cedict cedict.txt.gz
 python3 tool/content/build_content.py --hsk hsk3_words.json --characters hsk3_chars.json --strokes graphics.txt --cedict cedict.txt.gz --bkrs dabkrs.gz --work-dir build --output assets/data/content.db.gz
 python3 tool/content/build_audio.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio
 python3 tool/content/fix_tones.py --hsk hsk3_words.json --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --tone-listener assets/speech --work-dir build/audio --source assets/audio/words --output assets/audio/words
@@ -98,6 +103,8 @@ gunzip -c assets/data/content.db.gz > content.db
 python3 tool/content/build_story_audio.py --hsk hsk3_words.json --database content.db --voice kokoro-multi-lang-v1_1 --listener sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16 --work-dir build/audio --output assets/audio/stories
 python3 tool/content/build_translator.py --models opus-mt --output assets/translation
 python3 tool/content/build_text_font.py --source Geologica.ttf --output assets/fonts
+python3 tool/content/build_display_font.py --source DelaGothicOne-Regular.ttf --output assets/fonts/ShilaoDisplay.ttf
+python3 tool/content/build_font.py --source LXGWWenKai-Regular.ttf --hsk hsk3_words.json --output assets/fonts/ShilaoKai-Regular.ttf
 ```
 
 ## Источники
@@ -110,7 +117,7 @@ python3 tool/content/build_text_font.py --source Geologica.ttf --output assets/f
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) и модель Zipformer: проверка произношения, Apache 2.0.
 - Переводчик: [opus-mt-zh-en](https://huggingface.co/Helsinki-NLP/opus-mt-zh-en), CC BY 4.0, и [opus-mt-en-ru](https://huggingface.co/Helsinki-NLP/opus-mt-en-ru), Apache 2.0, авторы Helsinki-NLP. Взяты версии в формате ONNX, сжатые до 8 бит.
 - [ONNX Runtime](https://github.com/microsoft/onnxruntime) от Microsoft: запуск переводчика, MIT.
-- Шрифты [Geologica](https://github.com/googlefonts/geologica), [Unbounded](https://github.com/googlefonts/unbounded) и [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) по лицензии OFL 1.1. К первому добавлены буквы пиньиня, последний сокращён, поэтому они называются Shilao Sans и Shilao Kai.
+- Шрифты [Geologica](https://github.com/googlefonts/geologica), [Dela Gothic One](https://github.com/syakuzen/DelaGothic) и [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) по лицензии OFL 1.1. К первому добавлены буквы пиньиня, два других сокращены, поэтому они называются Shilao Sans, Shilao Display и Shilao Kai.
 - Значки [Phosphor Icons](https://phosphoricons.com), MIT.
 
 Тексты лицензий лежат в `assets/licenses`.

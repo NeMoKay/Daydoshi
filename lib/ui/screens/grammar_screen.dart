@@ -8,7 +8,6 @@ import '../widgets/example_row.dart';
 import '../widgets/folding_card.dart';
 import '../widgets/formula_plate.dart';
 import '../widgets/rounded_field.dart';
-import '../widgets/setting_rows.dart';
 import '../widgets/sub_page.dart';
 
 class GrammarScreen extends StatefulWidget {
@@ -44,6 +43,8 @@ class _GrammarScreenState extends State<GrammarScreen> {
     final points = _found;
     return SubPage(
       title: 'Грамматика',
+      sign: '法',
+      paper: 3,
       note: '${_points.length} правил',
       children: [
         RoundedField(
@@ -66,23 +67,19 @@ class _GrammarScreenState extends State<GrammarScreen> {
             ),
           )
         else
-          SettingBlock(
-            children: [
-              const SizedBox(height: 12),
-              for (final point in points)
-                FoldingCard(
-                  title: point.title,
-                  subtitle: point.formula,
-                  open: _opened == point,
-                  onPressed: () {
-                    setState(() {
-                      _opened = _opened == point ? null : point;
-                    });
-                  },
-                  child: _PointBody(point: point),
-                ),
-            ],
-          ),
+          for (final point in points)
+            FoldingCard(
+              raised: true,
+              title: point.title,
+              subtitle: point.formula,
+              open: _opened == point,
+              onPressed: () {
+                setState(() {
+                  _opened = _opened == point ? null : point;
+                });
+              },
+              child: _PointBody(point: point),
+            ),
       ],
     );
   }

@@ -7,6 +7,7 @@ import 'paper_boat.dart';
 class BountyPoster extends StatelessWidget {
   const BountyPoster({super.key, required this.learnedWords});
 
+  static const double width = 280;
   static const int rewardPerWord = 1000000;
   static const Color _paper = Color(0xFFEBD7AF);
   static const Color _ink = Color(0xFF3B2314);
@@ -17,7 +18,7 @@ class BountyPoster extends StatelessWidget {
   Widget build(BuildContext context) {
     final reward = groupedNumber(learnedWords * rewardPerWord);
     return Container(
-      width: 270,
+      width: width,
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
       decoration: BoxDecoration(
         color: _paper,

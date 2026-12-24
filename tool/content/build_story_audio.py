@@ -1,10 +1,8 @@
 import argparse
-import json
 import sqlite3
 from pathlib import Path
 
 from build_audio import (
-    HSK_LEVELS,
     Listener,
     open_voice,
     read_lexicon,
@@ -12,6 +10,7 @@ from build_audio import (
     say_example,
     write_lexicon,
 )
+from word_source import load_words
 
 
 def main():
@@ -26,8 +25,7 @@ def main():
     parser.add_argument("--parts", type=int, default=1)
     options = parser.parse_args()
 
-    all_words = json.loads(options.hsk.read_text(encoding="utf-8"))
-    words = [word for word in all_words if word["level"] in HSK_LEVELS]
+    words = load_words(options.hsk)
     lexicon = options.work_dir / f"story-lexicon-{options.part}.txt"
     write_lexicon(lexicon, words, read_lexicon(options.voice / "lexicon-zh.txt"))
     voice = open_voice(options.voice, lexicon, 2)

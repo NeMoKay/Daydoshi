@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/word.dart';
 import '../theme/palette.dart';
 
 class LevelBadge extends StatelessWidget {
@@ -17,7 +18,7 @@ class LevelBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(9),
       ),
       child: Text(
-        'HSK $level',
+        Word.levelName(level),
         style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w500,

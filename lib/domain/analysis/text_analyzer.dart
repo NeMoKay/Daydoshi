@@ -56,6 +56,91 @@ class TextAnalyzer {
     '累坏',
     '两倍',
     '人多',
+    '盆花',
+    '年中',
+    '连坐',
+    '家小',
+    '分钱',
+    '下腰',
+  };
+
+  static const Set<String> _phrases = {
+    '买东西',
+    '在家',
+    '多少钱',
+    '吃饭',
+    '吃药',
+    '看书',
+    '看电影',
+    '看手机',
+    '听歌',
+    '打球',
+    '打篮球',
+    '踢足球',
+    '洗衣服',
+    '洗手',
+    '洗碗',
+    '洗脸',
+    '刷牙',
+    '开门',
+    '敲门',
+    '摇头',
+    '付钱',
+    '找钱',
+    '取钱',
+    '存钱',
+    '想家',
+    '有空儿',
+    '交朋友',
+    '找工作',
+    '牙疼',
+    '肚子疼',
+    '看到',
+    '听到',
+    '见到',
+    '找到',
+    '想到',
+    '放到',
+    '拿到',
+    '回到',
+    '没想到',
+    '送给',
+    '交给',
+    '喜欢上',
+    '有人',
+    '不太',
+    '是不是',
+    '能不能',
+    '第一',
+    '上个月',
+    '下个月',
+    '半个小时',
+    '一句话',
+    '到处都是',
+    '开心极了',
+    '中国菜',
+    '好朋友',
+    '老朋友',
+    '新客户',
+    '老客户',
+    '没什么',
+    '没用',
+    '床上',
+    '不停',
+  };
+  static const double _phraseCost = 1.25;
+
+  static const String _pointing = '每这那哪几两多';
+
+  static const Map<(String, String), List<String>> _misread = {
+    ('交费', '用'): ['交', '费用'],
+    ('东', '北边'): ['东北', '边'],
+    ('在线', '上学'): ['在', '线上', '学'],
+    ('慢', '慢走'): ['慢慢', '走'],
+    ('很', '多次'): ['很多', '次'],
+    ('很', '多大'): ['很多', '大'],
+    ('很', '早就'): ['很', '早', '就'],
+    ('存在', '银行'): ['存', '在', '银行'],
   };
 
   static final RegExp _chinese = RegExp(r'[\u3400-\u9fff]');
@@ -135,8 +220,14 @@ class TextAnalyzer {
     if (_names.containsKey(hanzi)) {
       return _numberCost;
     }
+    if (_phrases.contains(hanzi)) {
+      return hanzi.length * _phraseCost;
+    }
     final words = _words[hanzi];
     if (words != null) {
+      if (words.first.isAddition) {
+        return _entryCost;
+      }
       final base = hanzi.length == 1 ? _signCost : _wordCost;
       final level = words.first.isOwn ? _extraLevel : words.first.level;
       return base + level * _levelCost;
@@ -183,11 +274,32 @@ class TextAnalyzer {
       final next = index + 1 < pieces.length ? pieces[index + 1] : '';
       if (piece == '的话' && !(conditional && next == '，')) {
         result.addAll(['的', '话']);
+      } else if (piece == '很多' && _closes(result, next)) {
+        result.addAll(['很', '多']);
+      } else if (piece == '个人' && _isCounted(result)) {
+        result.addAll(['个', '人']);
+      } else if (_misread[(piece, next)] case final correct?) {
+        result.addAll(correct);
+        index += 1;
       } else {
         result.add(piece);
       }
     }
     return result;
+  }
+
+  static bool _closes(List<String> before, String next) {
+    final ends = next.isEmpty || !_chinese.hasMatch(next);
+    return ends && before.isNotEmpty && before.last != '了';
+  }
+
+  static bool _isCounted(List<String> before) {
+    if (before.isEmpty) {
+      return false;
+    }
+    final last = before.last;
+    return _pointing.contains(last) ||
+        last.split('').every(ChineseNumber.isSign);
   }
 
   SentencePart _describe(
@@ -259,7 +371,14 @@ class TextAnalyzer {
         readings[index] = 'yí';
       }
     }
-    return readings.join();
+    final joined = StringBuffer();
+    for (final reading in readings) {
+      if (joined.isNotEmpty && reading.startsWith('è')) {
+        joined.write('’');
+      }
+      joined.write(reading);
+    }
+    return joined.toString();
   }
 
   List<SentencePart> _changeTones(List<SentencePart> parts) {
@@ -273,13 +392,34 @@ class TextAnalyzer {
         result.add(part.withPinyin('bú'));
       } else if (part.text == '了' && previous?.text == '不') {
         result.add(part.withPinyin('liǎo'));
-      } else if (part.text == '一' && tone != null && previous?.text != '第') {
+      } else if (part.text == '为' && _hasBefore(result, '称')) {
+        result.add(part.withPinyin('wéi'));
+      } else if (part.text == '当' && _hasBefore(result, '把')) {
+        result.add(part.withPinyin('dàng'));
+      } else if (part.text == '结' && _hasBefore(result, '树')) {
+        result.add(part.withPinyin('jiē'));
+      } else if (part.text == '一' &&
+          tone != null &&
+          !_isPlain(previous, next)) {
         result.add(part.withPinyin(tone == 4 ? 'yí' : 'yì'));
       } else {
         result.add(part);
       }
     }
     return result;
+  }
+
+  static bool _hasBefore(List<SentencePart> parts, String text) {
+    return parts.any((part) {
+      return part.text == text;
+    });
+  }
+
+  static bool _isPlain(SentencePart? previous, SentencePart? next) {
+    final before = previous?.text ?? '';
+    final after = next?.text ?? '';
+    final isDate = before.endsWith('月') && const ['号', '日'].contains(after);
+    return isDate || before == '第' || after == '比';
   }
 
   int? _firstTone(SentencePart? part) {

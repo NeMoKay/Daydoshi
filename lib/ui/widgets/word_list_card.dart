@@ -6,7 +6,10 @@ import '../study_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
+import '../theme/topic_look.dart';
 import 'pressable.dart';
+import 'topic_tile.dart';
 
 class WordListCard extends StatelessWidget {
   const WordListCard({super.key, required this.list, this.showsLevel = false});
@@ -16,11 +19,11 @@ class WordListCard extends StatelessWidget {
   final WordList list;
   final bool showsLevel;
 
-  String get _kind {
+  String? get _kind {
     if (list.isOwn) {
       return 'мой список';
     }
-    return showsLevel ? 'список слов · HSK ${list.level}' : 'список слов';
+    return showsLevel ? list.levelName : null;
   }
 
   @override
@@ -30,54 +33,65 @@ class WordListCard extends StatelessWidget {
     final mastered = controller.masteredIn(list);
     final total = list.words.length;
     final favourite = controller.isFavourite(list);
+    final look = TopicLook.of(list);
+    final kind = _kind;
     return Stack(
       fit: StackFit.expand,
       children: [
         Pressable(
           color: palette.surface,
+          depth: PaperDepth.card,
           onPressed: () {
             openWordList(context, list);
           },
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 15, 20, 17),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(16, 16, 18, 16),
+            child: Row(
               children: [
-                Text(
-                  _kind,
-                  style: AppText.muted(context).copyWith(fontSize: 13),
-                ),
-                const SizedBox(height: 2),
+                TopicTile(look: look),
+                const SizedBox(width: 16),
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 40),
-                    child: Text(
-                      list.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.title(context).copyWith(fontSize: 17),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: total == 0 ? 0 : mastered / total,
-                          minHeight: 3,
-                          color: palette.strong,
-                          backgroundColor: palette.track,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (kind != null)
+                        Text(
+                          kind,
+                          style: AppText.muted(context).copyWith(fontSize: 13),
+                        ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 34),
+                          child: Text(
+                            list.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.title(context).copyWith(
+                              fontSize: 17,
+                              height: 1.2,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '$mastered из $total',
-                      style: AppText.muted(context).copyWith(fontSize: 13),
-                    ),
-                  ],
+                      Row(
+                        children: [
+                          Expanded(
+                            child: PaperBar(
+                              value: total == 0 ? 0 : mastered / total,
+                              color: palette.paper(look.paper).folder,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            '$mastered из $total',
+                            style: AppText.muted(context)
+                                .copyWith(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -98,6 +112,32 @@ class WordListCard extends StatelessWidget {
   }
 }
 
+class PaperBar extends StatelessWidget {
+  const PaperBar({
+    super.key,
+    required this.value,
+    required this.color,
+    this.thickness = 6,
+  });
+
+  final double value;
+  final Color color;
+  final double thickness;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(thickness / 2),
+      child: LinearProgressIndicator(
+        value: value.clamp(0, 1).toDouble(),
+        minHeight: thickness,
+        color: color,
+        backgroundColor: Palette.of(context).track,
+      ),
+    );
+  }
+}
+
 class FavouriteMark extends StatelessWidget {
   const FavouriteMark({
     super.key,
@@ -114,9 +154,10 @@ class FavouriteMark extends StatelessWidget {
     return RoundIconButton(
       icon: selected ? AppIcons.checkBold : AppIcons.plus,
       tooltip: selected ? 'Убрать из избранного' : 'В избранное',
-      color: selected ? palette.strong : palette.surfaceMuted,
-      foreground: selected ? palette.onStrong : palette.text,
+      color: selected ? palette.highlight : palette.surfaceMuted,
+      foreground: selected ? palette.onHighlight : palette.text,
       size: 32,
+      depth: PaperDepth.flat,
       onPressed: onPressed,
     );
   }
@@ -147,12 +188,13 @@ class WordListGrid extends StatelessWidget {
     ];
     return GridView.builder(
       shrinkWrap: true,
+      clipBehavior: Clip.none,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 360,
         mainAxisExtent: WordListCard.height,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
+        mainAxisSpacing: 16,
+        crossAxisSpacing: 16,
       ),
       itemCount: cards.length,
       itemBuilder: (context, index) {
@@ -174,23 +216,30 @@ class AddListCard extends StatelessWidget {
     return Pressable(
       semanticLabel: label,
       color: palette.surface,
+      depth: PaperDepth.card,
       onPressed: onPressed,
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 60,
+                height: 60,
                 decoration: BoxDecoration(
-                  color: palette.strong,
-                  shape: BoxShape.circle,
+                  color: palette.surfaceMuted,
+                  borderRadius: BorderRadius.circular(18),
                 ),
-                child: Icon(AppIcons.plus, size: 24, color: palette.onStrong),
+                child: Icon(AppIcons.plus, size: 28, color: palette.text),
               ),
               const SizedBox(width: 16),
-              Expanded(child: Text(label, style: AppText.body(context))),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppText.title(context)
+                      .copyWith(fontSize: 17, height: 1.25),
+                ),
+              ),
             ],
           ),
         ),

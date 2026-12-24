@@ -5,12 +5,14 @@ import '../../domain/pinyin_table.dart';
 import '../../domain/syllable.dart';
 import '../../domain/word.dart';
 import '../services_scope.dart';
+import '../../domain/study_settings.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
 import '../widgets/pressable.dart';
-import '../widgets/setting_rows.dart';
 import '../widgets/sub_page.dart';
+import '../widgets/tone_shape.dart';
 
 class PinyinScreen extends StatefulWidget {
   const PinyinScreen({super.key});
@@ -36,12 +38,14 @@ class _PinyinScreenState extends State<PinyinScreen> {
     final rows = _table!.rowsOf(_initial);
     return SubPage(
       title: 'Таблица пиньиня',
-      note: 'звучат слова из HSK 1–4',
+      sign: '音',
+      paper: 4,
+      note: 'звучат слова из HSK 1–${StudySettings.highestLevel}',
       children: [
         Text(
           'Выбери начало слога и нажимай на клетки. В клетке слово, где этот '
-          'слог стоит с таким тоном. Прочерк значит, что в словах HSK 1–4 '
-          'такого сочетания нет.',
+          'слог стоит с таким тоном. Прочерк значит, что в словах '
+          'HSK 1–${StudySettings.highestLevel} такого сочетания нет.',
           style: AppText.muted(context),
         ),
         const SizedBox(height: 16),
@@ -58,11 +62,14 @@ class _PinyinScreenState extends State<PinyinScreen> {
           ],
         ),
         const SizedBox(height: 18),
-        SettingBlock(
-          children: [
-            const SizedBox(height: 6),
-            for (final row in rows) _SyllableRow(row: row),
-          ],
+        PaperSheet(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 18),
+          child: Column(
+            children: [
+              const _ToneHeader(),
+              for (final row in rows) _SyllableRow(row: row),
+            ],
+          ),
         ),
       ],
     );
@@ -93,9 +100,40 @@ class _PinyinScreenState extends State<PinyinScreen> {
   }
 }
 
+class _ToneHeader extends StatelessWidget {
+  const _ToneHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          const SizedBox(width: _SyllableRow._plainWidth),
+          for (final tone in _SyllableRow._tones)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Center(
+                  child: ToneShape(
+                    tone: tone,
+                    color: palette.toneColor(tone),
+                    size: const Size(30, 22),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SyllableRow extends StatelessWidget {
   const _SyllableRow({required this.row});
 
+  static const double _plainWidth = 86;
   static const List<int> _tones = [1, 2, 3, 4, Syllable.neutralTone];
 
   final PinyinRow row;
@@ -107,7 +145,7 @@ class _SyllableRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 86,
+            width: _plainWidth,
             child: Text(row.plain, style: AppText.title(context)),
           ),
           for (final tone in _tones)

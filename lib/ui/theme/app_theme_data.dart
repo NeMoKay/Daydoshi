@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_motion.dart';
 import 'palette.dart';
 import 'reading_style.dart';
 
 class AppFonts {
   static const String text = 'ShilaoSans';
-  static const String display = 'Unbounded';
+  static const String display = 'ShilaoDisplay';
   static const String chinese = 'ShilaoKai';
   static const List<String> fallback = [
     'ShilaoKai',
@@ -32,9 +33,32 @@ ThemeData buildTheme(Palette palette, ReadingStyle reading) {
   );
   return base.copyWith(
     extensions: [palette, reading],
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: const PaperPageTransitions(),
+      },
+    ),
     textTheme: base.textTheme.apply(
       bodyColor: palette.text,
       displayColor: palette.text,
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: palette.accent,
+      selectionColor: palette.highlight.withValues(alpha: 0.42),
+      selectionHandleColor: palette.accent,
+    ),
+    scrollbarTheme: ScrollbarThemeData(
+      thickness: const WidgetStatePropertyAll(8),
+      radius: const Radius.circular(8),
+      crossAxisMargin: 4,
+      mainAxisMargin: 8,
+      thumbColor: WidgetStateProperty.resolveWith((states) {
+        final held =
+            states.contains(WidgetState.hovered) ||
+            states.contains(WidgetState.dragged);
+        return palette.text.withValues(alpha: held ? 0.4 : 0.2);
+      }),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -50,6 +74,8 @@ ThemeData buildTheme(Palette palette, ReadingStyle reading) {
     popupMenuTheme: PopupMenuThemeData(
       color: palette.surface,
       surfaceTintColor: palette.surface,
+      elevation: 14,
+      shadowColor: palette.shade.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       textStyle: TextStyle(
         fontFamily: AppFonts.text,
@@ -59,9 +85,10 @@ ThemeData buildTheme(Palette palette, ReadingStyle reading) {
     ),
     tooltipTheme: TooltipThemeData(
       waitDuration: const Duration(milliseconds: 400),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: palette.strong,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       textStyle: TextStyle(
         color: palette.onStrong,
@@ -74,14 +101,22 @@ ThemeData buildTheme(Palette palette, ReadingStyle reading) {
 
 class AppText {
   static TextStyle display(BuildContext context, {double size = 28}) {
-    final palette = Palette.of(context);
     return TextStyle(
-      fontFamily: palette.isDaydoshi ? AppFonts.display : AppFonts.text,
+      fontFamily: AppFonts.display,
       fontFamilyFallback: AppFonts.fallback,
-      fontWeight: palette.isDaydoshi ? FontWeight.w500 : FontWeight.w400,
-      fontSize: palette.isDaydoshi ? size * 0.88 : size,
+      fontSize: size * 0.9,
+      height: 1.14,
+      leadingDistribution: TextLeadingDistribution.even,
+      color: Palette.of(context).text,
+    );
+  }
+
+  static TextStyle heading(BuildContext context, {double size = 22}) {
+    return TextStyle(
+      fontSize: size,
       height: 1.22,
-      color: palette.text,
+      fontWeight: FontWeight.w700,
+      color: Palette.of(context).text,
     );
   }
 

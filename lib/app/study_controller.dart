@@ -1,10 +1,15 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/content_repository.dart';
 import '../data/progress_repository.dart';
+import '../domain/achievements.dart';
+import '../domain/analysis/text_analyzer.dart';
 import '../domain/calendar_day.dart';
 import '../domain/dictionary_entry.dart';
 import '../domain/learning_plan.dart';
+import '../domain/practice/practice_log.dart';
 import '../domain/progress_backup.dart';
 import '../domain/progress_book.dart';
 import '../domain/stroke_matcher.dart';
@@ -14,11 +19,12 @@ import '../domain/study_session.dart';
 import '../domain/study_settings.dart';
 import '../domain/tone_exercise.dart';
 import '../domain/word.dart';
+import '../domain/word_collection.dart';
 import '../domain/word_example.dart';
 import '../domain/word_import.dart';
 import '../domain/word_list.dart';
-import '../domain/word_segmenter.dart';
 import '../domain/writing_exercise.dart';
+import 'practice_studio.dart';
 import 'text_studio.dart';
 
 class LevelProgress {
@@ -52,13 +58,22 @@ class StudyController extends ChangeNotifier {
     required this._content,
     required this._progress,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now {
+    Random? random,
+  }) : _clock = clock ?? DateTime.now,
+       _random = random ?? Random() {
     final words = _content.loadWords();
     _words = LearningPlanner.inLearningOrder(words);
     _wordsById = {for (final word in words) word.id: word};
     _strokeCharacters = _content.loadStrokeCharacters();
-    _segmenter = WordSegmenter(words.map((word) => word.hanzi));
+    _analyzer = TextAnalyzer(
+      words: [..._words, ..._content.loadExtraWords()],
+      findEntry: _content.findEntry,
+    );
     _topicLists = _content.loadTopicLists(words);
+    collections = _content.loadCollections(words);
+    _collectionLists = [
+      for (final collection in collections) ...collection.lists,
+    ];
     _levelLists = [
       for (final level in levels)
         WordList(
@@ -73,53 +88,74 @@ class StudyController extends ChangeNotifier {
     _reload();
   }
 
-  static const List<int> levels = [1, 2, 3, 4];
+  static const List<int> levels = [1, 2, 3, 4, 5];
   static const int examplesPerWord = 4;
+  static const int _shortPhrase = 6;
 
   final ContentRepository _content;
   final ProgressRepository _progress;
   final DateTime Function() _clock;
+  final Random _random;
 
   late final List<Word> _words;
   late final Map<int, Word> _wordsById;
   late final Set<String> _strokeCharacters;
-  late final WordSegmenter _segmenter;
+  late final TextAnalyzer _analyzer;
   late final TextStudio texts = TextStudio(
     content: _content,
-    words: _wordsById.values.toList(),
+    analyzer: _analyzer,
     examplesFor: examplesFor,
     examples: _words.map(_exampleOf),
   );
+  late final PracticeStudio practice = PracticeStudio(
+    words: courseWords,
+    analyzer: _analyzer,
+    exampleOf: _exampleOf,
+    log: () {
+      return _practice;
+    },
+    isStarted: (word) {
+      return _planner.statusOf(word) != WordStatus.fresh;
+    },
+    random: _random,
+  );
+  late final List<WordCollection> collections;
   late final List<WordList> _topicLists;
+  late final List<WordList> _collectionLists;
   late final List<WordList> _levelLists;
   late ProgressBook _book;
   late StudySettings _settings;
   late Set<String> _favourites;
   late List<WordList> _ownLists;
+  late Map<int, Word> _ownWords;
+  late PracticeLog _practice;
+  late Map<String, DateTime> _seals;
   final Map<int, bool> _tonedWords = {};
 
   void _reload() {
     _settings = _progress.loadSettings();
     _favourites = _progress.loadFavouriteLists();
     _book = ProgressBook.replay(_progress.loadEvents());
+    _practice = PracticeLog(_progress.loadPractice());
+    _seals = _progress.loadSeals();
     _reloadOwnLists();
   }
 
   void _reloadOwnLists() {
-    final ownWords = {
-      for (final word in _progress.loadOwnWords()) word.id: word,
-    };
+    _ownWords = {for (final word in _progress.loadOwnWords()) word.id: word};
     _ownLists = [
       for (final list in _progress.loadOwnLists())
         WordList(
           id: list.id,
           title: list.title,
           level: Word.ownLevel,
-          words: [
-            for (final id in list.wordIds) ?(_wordsById[id] ?? ownWords[id]),
-          ],
+          words: [for (final id in list.wordIds) ?wordById(id)],
         ),
     ];
+  }
+
+  Word? wordById(int id) {
+    return _wordsById[id] ?? _ownWords[id];
   }
 
   ReadingText openStory(WordList list) {
@@ -146,6 +182,10 @@ class StudyController extends ChangeNotifier {
 
   StudySettings get settings {
     return _settings;
+  }
+
+  DateTime get now {
+    return _clock();
   }
 
   CalendarDay get today {
@@ -198,7 +238,154 @@ class StudyController extends ChangeNotifier {
   }
 
   int get streak {
-    return _book.streakOn(today);
+    return _book.streakOn(today, practiced: _practice.days);
+  }
+
+  int get bestStreak {
+    return _book.bestStreak(practiced: _practice.days);
+  }
+
+  int answersOn(CalendarDay day) {
+    return _book.activityOn(day).answers + _practice.answersOn(day);
+  }
+
+  double? accuracyOf(StudyMode mode) {
+    return _book.countOf(mode).share;
+  }
+
+  List<int> reviewForecast({int days = 7}) {
+    return _book.dueByDay(
+      today,
+      days: days,
+      modes: _settings.lessonModes,
+      includes: (id) {
+        return wordById(id) != null;
+      },
+    );
+  }
+
+  List<Word> hardWords({int limit = 30}) {
+    return [for (final id in _book.hardWords(limit: limit)) ?wordById(id)];
+  }
+
+  List<Word> phraseWords({int limit = 6}) {
+    final recent = [for (final id in _book.recentWords()) ?wordById(id)];
+    return [...recent, ...courseWords]
+        .where((word) {
+          return word.exampleChinese.length > _shortPhrase;
+        })
+        .toSet()
+        .take(limit)
+        .toList();
+  }
+
+  int mistakesIn(Word word) {
+    return _book.mistakesIn(word.id);
+  }
+
+  LearningPlan planFor(List<Word> words) {
+    return _planner.practice(words: words, modes: _settings.lessonModes);
+  }
+
+  LearningPlan hardPlan() {
+    return planFor(hardWords());
+  }
+
+  PracticeLog get practiceLog {
+    return _practice;
+  }
+
+  void recordPractice(
+    PracticeKind kind, {
+    required String topic,
+    required bool passed,
+  }) {
+    _practice.add(
+      _progress.recordPractice(
+        kind: kind,
+        topic: topic,
+        passed: passed,
+        moment: _clock(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  Map<String, DateTime> get seals {
+    return Map.unmodifiable(_seals);
+  }
+
+  StudyFacts get facts {
+    return StudyFacts(
+      words: learnedHere(),
+      tones: learnedHere(StudyMode.tones),
+      written: learnedHere(StudyMode.writing),
+      spoken: learnedHere(StudyMode.pronunciation),
+      answers: _book.totalAnswers,
+      bestRun: _book.bestRun,
+      bestStreak: bestStreak,
+      nightAnswers: _book.nightAnswers,
+      dawnAnswers: _book.dawnAnswers,
+      stories: _progress.loadReadStories().where((code) {
+        return code != TextStudio.phrasesCode;
+      }).length,
+      tonePairs: _practice.of(PracticeKind.tonePair).passed,
+      phrases: _practice.of(PracticeKind.phrase).passed,
+      gaps: _practice.of(PracticeKind.gap).passed,
+      hearings: _practice.of(PracticeKind.hearing).passed,
+      exams: _practice.of(PracticeKind.exam).passed,
+      bestExam: bestExam(),
+      surprises: _practice.of(PracticeKind.surprise).answers,
+      ownWords: {
+        for (final list in _ownLists)
+          for (final word in list.words) word.id,
+      }.length,
+      listShares: {
+        for (final list in _levelLists) list.id: _learnedShare(list),
+        for (final collection in collections)
+          collection.code: _learnedShare(collection.everything),
+      },
+    );
+  }
+
+  int _learnedShare(WordList list) {
+    final learned = list.words.where((word) {
+      final status = _book.statusOf(word.id, StudyMode.meaning);
+      return status == WordStatus.learned || status == WordStatus.known;
+    });
+    return learned.length * 100 ~/ list.words.length;
+  }
+
+  static String examTopic(int level, int score) {
+    return 'hsk$level:$score';
+  }
+
+  int bestExam([int? level]) {
+    var best = 0;
+    for (final topic in _practice.topicsOf(PracticeKind.exam)) {
+      final parts = topic.split(':');
+      if (level == null || parts.first == 'hsk$level') {
+        best = max(best, int.tryParse(parts.last) ?? 0);
+      }
+    }
+    return best;
+  }
+
+  List<Achievement> collectSeals() {
+    final facts = this.facts;
+    final earned = Achievement.all.where((achievement) {
+      return !_seals.containsKey(achievement.code) &&
+          achievement.isEarned(facts);
+    }).toList();
+    final moment = _clock();
+    for (final achievement in earned) {
+      _seals[achievement.code] = moment;
+      _progress.saveSeal(achievement.code, moment);
+    }
+    if (earned.isNotEmpty) {
+      notifyListeners();
+    }
+    return earned;
   }
 
   int get totalAnswers {
@@ -210,7 +397,13 @@ class StudyController extends ChangeNotifier {
   }
 
   int get masteredTotal {
-    return _words.where(_planner.isMastered).length;
+    return courseWords.where(_planner.isMastered).length;
+  }
+
+  int get courseTotal {
+    return levels.fold(0, (sum, level) {
+      return sum + levelProgress(level).total;
+    });
   }
 
   int learnedHere([StudyMode mode = StudyMode.meaning]) {
@@ -227,8 +420,8 @@ class StudyController extends ChangeNotifier {
     return _planner.statusOf(word, mode);
   }
 
-  bool isMastered(Word word) {
-    return _planner.isMastered(word);
+  bool isMastered(Word word, [StudyMode mode = StudyMode.meaning]) {
+    return _planner.isMastered(word, mode);
   }
 
   double shareOf(Word word) {
@@ -275,7 +468,12 @@ class StudyController extends ChangeNotifier {
 
   Map<String, WordList> get _listsById {
     return {
-      for (final list in [..._levelLists, ..._topicLists, ..._ownLists])
+      for (final list in [
+        ..._levelLists,
+        ..._topicLists,
+        ..._collectionLists,
+        ..._ownLists,
+      ])
         list.id: list,
     };
   }
@@ -422,6 +620,17 @@ class StudyController extends ChangeNotifier {
     });
   }
 
+  CalendarDay? get finishDay {
+    final fresh = _wordsByPriority().where((word) {
+      return _planner.statusOf(word, mainMode) == WordStatus.fresh;
+    }).length;
+    if (fresh == 0) {
+      return null;
+    }
+    final later = max(0, fresh - remainingToday);
+    return today.plusDays((later / _settings.dailyGoal).ceil());
+  }
+
   bool get isTargetLevelComplete {
     final progress = levelProgress(_settings.targetLevel);
     return progress.mastered == progress.total;
@@ -531,6 +740,8 @@ class StudyController extends ChangeNotifier {
   void resetProgress() {
     _progress.deleteAllEvents();
     _book = ProgressBook.replay(const []);
+    _practice = PracticeLog();
+    _seals = {};
     notifyListeners();
   }
 
@@ -558,10 +769,23 @@ class StudyController extends ChangeNotifier {
     return WritingExercise(
       characters: strokesOf(word),
       startsWithOutline: isNew || _settings.writingLevel == WritingLevel.easy,
-      matcher: StrokeMatcher(
-        leniency: _settings.strokeRule == StrokeRule.lenient ? 1.5 : 1,
-      ),
+      matcher: _strokeMatcher,
     );
+  }
+
+  WritingExercise practiceFor(List<CharacterStrokes> characters) {
+    return WritingExercise(
+      characters: characters,
+      startsWithOutline: true,
+      matcher: _strokeMatcher,
+    );
+  }
+
+  StrokeMatcher get _strokeMatcher {
+    if (_settings.strokeRule == StrokeRule.lenient) {
+      return const StrokeMatcher.forgiving();
+    }
+    return const StrokeMatcher(leniency: 1.2);
   }
 
   List<CharacterStrokes> strokesOf(Word word) {
@@ -576,7 +800,7 @@ class StudyController extends ChangeNotifier {
 
   Iterable<Word> get courseWords {
     return _words.where((word) {
-      return !word.isOwn;
+      return !word.isOwn && !word.isFromCollection;
     });
   }
 
@@ -615,7 +839,13 @@ class StudyController extends ChangeNotifier {
       chinese: word.exampleChinese,
       pinyin: word.examplePinyin,
       translation: word.exampleTranslation,
-      parts: _segmenter.split(word.exampleChinese),
+      parts: [
+        for (final part in _analyzer.analyze(
+          word.exampleChinese,
+          usesDictionary: false,
+        ))
+          part.text,
+      ],
     );
   }
 

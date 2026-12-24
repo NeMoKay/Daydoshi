@@ -19,7 +19,10 @@ class SilentSpeaker implements Speaker {
   }
 
   @override
-  Future<bool> play(String asset) async {
+  double rate = 1;
+
+  @override
+  Future<bool> play(String asset, {double? rate}) async {
     played.add(asset);
     return true;
   }

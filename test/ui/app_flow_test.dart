@@ -6,6 +6,7 @@ import 'package:shilao/ui/shilao_app.dart';
 import 'package:shilao/ui/home_shell.dart';
 import 'package:shilao/ui/lesson/writing_board.dart';
 import 'package:shilao/ui/theme/app_icons.dart';
+import 'package:shilao/ui/widgets/collection_look.dart';
 import 'package:shilao/ui/widgets/laughing_face.dart';
 import 'package:shilao/ui/widgets/sound_button.dart';
 import 'package:shilao/ui/widgets/talking_head.dart';
@@ -207,6 +208,113 @@ void main() {
     await close(tester, app);
   });
 
+  testWidgets('следующий иероглиф можно писать сразу, не дожидаясь показа', (
+    tester,
+  ) async {
+    final app = await launch(tester, modes: [StudyMode.writing]);
+    await press(tester, find.text('Начать урок'));
+    final hand = Handwriting(tester);
+    final characters = hand.exercise.characters;
+    for (var stage = 0; stage < 2; stage += 1) {
+      for (final character in characters) {
+        for (final median in character.medians) {
+          await hand.draw(median, pause: const Duration(milliseconds: 20));
+        }
+      }
+    }
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(hand.exercise.isComplete, isTrue);
+    expect(hand.exercise.mistakes, 0);
+    await close(tester, app);
+  });
+
+  testWidgets('пример из урока копируется кнопкой и выделяется мышкой', (
+    tester,
+  ) async {
+    final app = await launch(tester, modes: [StudyMode.meaning]);
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    final controller = app.storage.controller;
+    final word = controller.todayPlan().tasks.first.word;
+    final example = controller.examplesFor(word).first;
+    await press(tester, find.text('Начать урок'));
+    await tester.tap(tip('Скопировать слово'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectionArea), findsNothing);
+    await tester.tap(tip('Скопировать предложение').first);
+    await tester.pump();
+    expect(copied, [word.hanzi, example.chinese]);
+    expect(tip('Скопировано'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(tip('Скопировано'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectionArea), findsWidgets);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    );
+    await close(tester, app);
+  });
+
+  testWidgets('если скопировать не вышло, приложение об этом говорит', (
+    tester,
+  ) async {
+    final app = await launch(tester);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          throw PlatformException(code: 'copy_fail');
+        }
+        return null;
+      },
+    );
+    await press(tester, find.text('Начать урок'));
+    await tester.tap(tip('Скопировать слово'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Не получилось скопировать'), findsOneWidget);
+    expect(tip('Скопировано'), findsNothing);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    );
+    await close(tester, app);
+  });
+
+  testWidgets('слово можно написать мышкой прямо с карточки', (tester) async {
+    final app = await launch(tester);
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel(RegExp('^HSK 1,')));
+    await press(tester, find.text('Семья и люди'));
+    await press(tester, find.text('爸爸'));
+    await press(tester, find.text('Написать'));
+    final hand = Handwriting(tester);
+    expect(hand.exercise.isTracing, isTrue);
+    await hand.writeAll();
+    expect(find.text('Готово, без ошибок'), findsOneWidget);
+    expect(app.storage.controller.totalAnswers, 0);
+    await press(tester, find.text('Заново'));
+    expect(hand.exercise.strokeIndex, 0);
+    await tester.tap(find.text('Подсказка'));
+    await tester.pump();
+    expect(hand.exercise.showsNextStroke, isTrue);
+    await tester.tap(tip('Закрыть письмо'));
+    await tester.pumpAndSettle();
+    await close(tester, app);
+  });
+
   testWidgets('тоны выбираются мышью, верный ответ засчитывается сам', (
     tester,
   ) async {
@@ -307,10 +415,10 @@ void main() {
     expect(find.text('苹果'), findsWidgets);
     await tester.enterText(find.byType(TextField), 'щщщщ');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('ничего не нашлось'), findsOneWidget);
+    expect(find.text('Ничего не нашлось'), findsOneWidget);
     await tester.tap(tip('Очистить'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Попробуй, например:'), findsOneWidget);
+    expect(find.text('Найди любое слово'), findsOneWidget);
     await close(tester, app);
   });
 
@@ -329,6 +437,39 @@ void main() {
     expect(find.text('Семья и люди'), findsOneWidget);
     await close(tester, app);
   });
+
+  for (final theme in AppTheme.values) {
+    testWidgets('коллекции открываются до истории: ${theme.name}', (
+      tester,
+    ) async {
+      final app = await launch(
+        tester,
+        size: const Size(940, 600),
+        theme: theme,
+      );
+      final controller = app.storage.controller;
+      expect(controller.collections, hasLength(3));
+      for (final collection in controller.collections) {
+        await openTab(tester, HomeTab.library);
+        await press(
+          tester,
+          find.bySemanticsLabel(RegExp('^${collection.title},')),
+        );
+        expect(find.byType(CollectionBanner), findsOneWidget);
+        await press(tester, find.text(collection.sections.first.title));
+        expect(find.textContaining('HSK 9'), findsNothing);
+        await tester.tap(tip('История со словами списка'));
+        await tester.pumpAndSettle();
+        final text = controller.openStory(collection.sections.first);
+        expect(find.text(text.sentences.first.chinese), findsOneWidget);
+        for (var step = 0; step < 3; step += 1) {
+          await tester.tap(tip('Назад'));
+          await tester.pumpAndSettle();
+        }
+      }
+      await close(tester, app);
+    });
+  }
 
   testWidgets('свой список создаётся, наполняется текстом и печатается', (
     tester,

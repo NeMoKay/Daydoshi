@@ -33,9 +33,15 @@ class SpeechAssets {
 }
 
 abstract interface class Speaker {
+  static const double slowRate = 0.7;
+
   ValueListenable<String?> get playing;
 
-  Future<bool> play(String asset);
+  double get rate;
+
+  set rate(double value);
+
+  Future<bool> play(String asset, {double? rate});
 
   Future<bool> playFile(String path);
 

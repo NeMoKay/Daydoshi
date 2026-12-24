@@ -10,6 +10,8 @@ enum StrokeRule { lenient, strict }
 
 enum WritingLevel { easy, hard }
 
+enum SpeechSpeed { slow, normal }
+
 class StudySettings {
   const StudySettings({
     this.dailyGoal = 5,
@@ -23,14 +25,17 @@ class StudySettings {
     this.colorsTones = true,
     this.hanziFont = HanziFont.calligraphic,
     this.pinyinSize = PinyinSize.standard,
-    this.strokeRule = StrokeRule.strict,
+    this.strokeRule = StrokeRule.lenient,
     this.writingLevel = WritingLevel.easy,
+    this.movesScenes = true,
+    this.speechSpeed = SpeechSpeed.normal,
+    this.chineseName = '',
   });
 
   static const int minimumGoal = 1;
   static const int maximumGoal = 50;
   static const int lowestLevel = 1;
-  static const int highestLevel = 4;
+  static const int highestLevel = 5;
   static const String _firstModes = 'meaning,writing,pronunciation';
 
   final int dailyGoal;
@@ -46,6 +51,9 @@ class StudySettings {
   final PinyinSize pinyinSize;
   final StrokeRule strokeRule;
   final WritingLevel writingLevel;
+  final bool movesScenes;
+  final SpeechSpeed speechSpeed;
+  final String chineseName;
 
   StudySettings copyWith({
     int? dailyGoal,
@@ -61,6 +69,9 @@ class StudySettings {
     PinyinSize? pinyinSize,
     StrokeRule? strokeRule,
     WritingLevel? writingLevel,
+    bool? movesScenes,
+    SpeechSpeed? speechSpeed,
+    String? chineseName,
   }) {
     return StudySettings(
       dailyGoal: dailyGoal ?? this.dailyGoal,
@@ -76,6 +87,9 @@ class StudySettings {
       pinyinSize: pinyinSize ?? this.pinyinSize,
       strokeRule: strokeRule ?? this.strokeRule,
       writingLevel: writingLevel ?? this.writingLevel,
+      movesScenes: movesScenes ?? this.movesScenes,
+      speechSpeed: speechSpeed ?? this.speechSpeed,
+      chineseName: chineseName ?? this.chineseName,
     );
   }
 
@@ -111,8 +125,11 @@ class StudySettings {
       'tone_colors': '$colorsTones',
       'hanzi_font': hanziFont.name,
       'pinyin_size': pinyinSize.name,
-      'stroke_rule': strokeRule.name,
+      'stroke_check': strokeRule.name,
       'writing_level': writingLevel.name,
+      'moving_scenes': '$movesScenes',
+      'speech_speed': speechSpeed.name,
+      'chinese_name': chineseName,
     };
   }
 
@@ -149,11 +166,16 @@ class StudySettings {
           PinyinSize.values.asNameMap()[values['pinyin_size']] ??
           defaults.pinyinSize,
       strokeRule:
-          StrokeRule.values.asNameMap()[values['stroke_rule']] ??
+          StrokeRule.values.asNameMap()[values['stroke_check']] ??
           defaults.strokeRule,
       writingLevel:
           WritingLevel.values.asNameMap()[values['writing_level']] ??
           defaults.writingLevel,
+      movesScenes: values['moving_scenes'] != 'false',
+      speechSpeed:
+          SpeechSpeed.values.asNameMap()[values['speech_speed']] ??
+          defaults.speechSpeed,
+      chineseName: values['chinese_name'] ?? defaults.chineseName,
     );
   }
 }

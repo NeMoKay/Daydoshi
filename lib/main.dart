@@ -15,7 +15,7 @@ import 'ui/startup.dart';
 
 const Map<String, String> bundledLicenses = {
   'Shilao Sans (Geologica)': 'assets/licenses/geologica.txt',
-  'Unbounded': 'assets/licenses/unbounded.txt',
+  'Dela Gothic One': 'assets/licenses/dela_gothic_one.txt',
   'Shilao Kai (LXGW WenKai)': 'assets/licenses/lxgw_wenkai.txt',
   'Phosphor Icons': 'assets/licenses/phosphor.txt',
   'Make Me a Hanzi (Arphic)': 'assets/licenses/arphic.txt',

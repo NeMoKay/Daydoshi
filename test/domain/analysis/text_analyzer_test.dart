@@ -88,8 +88,8 @@ void main() {
         different += 1;
       }
     }
-    expect(words, hasLength(2000));
-    expect(different, lessThan(50));
+    expect(words, hasLength(4413));
+    expect(different, lessThan(100));
   });
 
   test('конструкции узнаются', () {

@@ -14,6 +14,7 @@ import '../data/progress_repository.dart';
 import '../platform/sound_speaker.dart';
 import '../platform/system_files.dart';
 import '../ui/startup.dart';
+import 'web_clipboard.dart';
 import 'web_translator.dart';
 
 const String contentAsset = 'assets/data/content.db.gz';
@@ -92,5 +93,6 @@ class DesktopFrame extends StatelessWidget {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  copyThroughPage();
   runApp(const DesktopFrame(child: Startup(open: openInBrowser)));
 }

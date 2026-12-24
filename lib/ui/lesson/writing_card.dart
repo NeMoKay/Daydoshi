@@ -7,6 +7,7 @@ import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 import '../widgets/neutral_note.dart';
+import '../widgets/seal_stamp.dart';
 import 'meaning_card.dart';
 import 'writing_board.dart';
 
@@ -22,6 +23,29 @@ class WritingCard extends StatefulWidget {
   final WritingExercise exercise;
   final VoidCallback onCompleted;
 
+  static String noteFor(WritingExercise exercise, StrokeVerdict? verdict) {
+    if (exercise.isComplete) {
+      if (exercise.mistakes == 0) {
+        return 'Готово, без ошибок';
+      }
+      return 'Готово, неточных черт: ${exercise.mistakes}';
+    }
+    switch (verdict) {
+      case StrokeVerdict.reversed:
+        return 'Эту черту ведут в другую сторону';
+      case StrokeVerdict.rejected:
+        return exercise.showsNextStroke
+            ? 'Обведи черту, которая движется'
+            : 'Не та черта, попробуй ещё раз';
+      case StrokeVerdict.accepted:
+        return '';
+      case null:
+        return exercise.characterIndex == 0 && !exercise.isTracing
+            ? 'Теперь по памяти, без контура'
+            : '';
+    }
+  }
+
   @override
   State<WritingCard> createState() {
     return _WritingCardState();
@@ -33,34 +57,43 @@ class _WritingCardState extends State<WritingCard> {
 
   void _update(StrokeVerdict? verdict) {
     setState(() {
-      _note = _noteFor(verdict);
+      _note = WritingCard.noteFor(widget.exercise, verdict);
     });
     if (verdict == null && widget.exercise.isComplete) {
       widget.onCompleted();
     }
   }
 
-  String _noteFor(StrokeVerdict? verdict) {
+  String get _place {
     final exercise = widget.exercise;
-    if (exercise.isComplete) {
-      if (exercise.mistakes == 0) {
-        return 'Готово, без ошибок';
-      }
-      return 'Готово, неточных черт: ${exercise.mistakes}';
+    if (_note.isNotEmpty || exercise.isCharacterComplete) {
+      return _note;
     }
-    switch (verdict) {
-      case StrokeVerdict.reversed:
-        return 'Эту черту ведут в другую сторону';
-      case StrokeVerdict.rejected:
-        return 'Не та черта, попробуй ещё раз';
-      case StrokeVerdict.accepted:
-      case null:
-        return '';
-    }
+    return 'Черта ${exercise.strokeIndex + 1} '
+        'из ${exercise.shownCharacter.length}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final exercise = widget.exercise;
+    final isPerfect = exercise.isComplete && exercise.mistakes == 0;
+    return Stack(
+      children: [
+        _page(context),
+        if (isPerfect)
+          const Positioned(
+            top: 18,
+            right: 22,
+            child: PressedSeal(
+              delay: Duration.zero,
+              child: SealStamp(text: '好', size: 62, angle: 0.12),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final palette = Palette.of(context);
     final exercise = widget.exercise;
     return Padding(
@@ -92,15 +125,18 @@ class _WritingCardState extends State<WritingCard> {
             textAlign: TextAlign.center,
             style: AppText.title(context),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Expanded(
             child: WritingBoard(exercise: exercise, onChanged: _update),
           ),
+          const SizedBox(height: 6),
           SizedBox(
             height: 24,
             child: Text(
-              _note,
-              style: AppText.body(context).copyWith(color: palette.text),
+              _place,
+              style: AppText.body(context).copyWith(
+                color: _note.isEmpty ? palette.textMuted : palette.text,
+              ),
             ),
           ),
           WordSound(

@@ -1,5 +1,4 @@
 import argparse
-import json
 import re
 import subprocess
 import tempfile
@@ -13,7 +12,6 @@ from parselmouth.praat import call
 from pypinyin import lazy_pinyin
 
 from build_audio import (
-    HSK_LEVELS,
     SPEAKER,
     Listener,
     first_halves,
@@ -26,6 +24,7 @@ from build_audio import (
     word_key,
     write_lexicon,
 )
+from word_source import load_words
 
 INITIALS = (
     "zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l", "g", "k",
@@ -372,8 +371,7 @@ def main():
     parser.add_argument("--parts", type=int, default=1)
     options = parser.parse_args()
 
-    all_words = json.loads(options.hsk.read_text(encoding="utf-8"))
-    words = [word for word in all_words if word["level"] in HSK_LEVELS]
+    words = load_words(options.hsk)
     work_dir = options.work_dir / f"tones-{options.part}"
     work_dir.mkdir(parents=True, exist_ok=True)
     options.output.mkdir(parents=True, exist_ok=True)

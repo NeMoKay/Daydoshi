@@ -26,17 +26,20 @@ class ReadingText {
   final int listWords;
 }
 
+class _KnownPhrase {
+  const _KnownPhrase(this.translation, this.audio);
+
+  final String translation;
+  final String audio;
+}
+
 class TextStudio {
   TextStudio({
     required this._content,
-    required List<Word> words,
+    required this._analyzer,
     required this._examplesFor,
     required Iterable<WordExample> examples,
   }) : _allExamples = examples.toList() {
-    _analyzer = TextAnalyzer(
-      words: [...words, ..._content.loadExtraWords()],
-      findEntry: _content.findEntry,
-    );
     guide = SentenceGuide(
       analyzer: _analyzer,
       examples: _allExamples,
@@ -53,16 +56,22 @@ class TextStudio {
   final ContentRepository _content;
   final List<WordExample> _allExamples;
   final List<WordExample> Function(Word word) _examplesFor;
-  late final TextAnalyzer _analyzer;
+  final TextAnalyzer _analyzer;
   late final SentenceGuide guide;
   late final List<Story> _stories = _content.loadStories();
   late final StoryWriter _writer = StoryWriter(stories: _stories);
-  late final Map<String, String> _known = {
-    for (final example in _allExamples)
-      _lettersOf(example.chinese): example.translation,
+  late final Map<String, _KnownPhrase> _known = {
     for (final story in _stories)
       for (final line in story.allLines)
-        _lettersOf(line.chinese): line.translation,
+        _lettersOf(line.chinese): _KnownPhrase(
+          line.translation,
+          SpeechAssets.storyLine(line),
+        ),
+    for (final example in _allExamples)
+      _lettersOf(example.chinese): _KnownPhrase(
+        example.translation,
+        SpeechAssets.example(example),
+      ),
   };
 
   List<ReadingText> textsFor(WordList list) {
@@ -113,14 +122,20 @@ class TextStudio {
     final sentences = PastedText.parse(text);
     return [
       for (var index = 0; index < sentences.length; index += 1)
-        Sentence(
-          number: index + 1,
-          parts: _analyzer.analyze(sentences[index].chinese),
-          translation: sentences[index].translation.isEmpty
-              ? _known[_lettersOf(sentences[index].chinese)] ?? ''
-              : sentences[index].translation,
-        ),
+        _readSentence(sentences[index], index + 1),
     ];
+  }
+
+  Sentence _readSentence(PastedSentence sentence, int number) {
+    final known = _known[_lettersOf(sentence.chinese)];
+    return Sentence(
+      number: number,
+      parts: _analyzer.analyze(sentence.chinese),
+      translation: sentence.translation.isEmpty
+          ? known?.translation ?? ''
+          : sentence.translation,
+      audio: known?.audio,
+    );
   }
 
   Iterable<WordExample> _storyExamples() sync* {
@@ -147,7 +162,16 @@ class TextStudio {
     return chinese.replaceAll(_signs, '');
   }
 
+  static bool _belongsTo(WordList list, Story story) {
+    return list.id == story.listId || list.id.startsWith('${story.listId}/');
+  }
+
   List<Story> _rankedStories(WordList list) {
+    if (list.isFromCollection) {
+      return _stories.where((story) {
+        return _belongsTo(list, story);
+      }).toList();
+    }
     final levels = list.words.map((word) {
       return word.level;
     });
@@ -162,8 +186,9 @@ class TextStudio {
       return story.level <= highest;
     }).toList();
     suitable.sort((left, right) {
-      if (left.listId == list.id || right.listId == list.id) {
-        return left.listId == list.id ? -1 : 1;
+      final leftIsOwn = _belongsTo(list, left);
+      if (leftIsOwn != _belongsTo(list, right)) {
+        return leftIsOwn ? -1 : 1;
       }
       final byWords = counts[right.id]!.compareTo(counts[left.id]!);
       return byWords == 0 ? left.id.compareTo(right.id) : byWords;

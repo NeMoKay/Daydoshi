@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/strokes.dart';
@@ -35,7 +36,7 @@ class _WritingBoardState extends State<WritingBoard>
   );
   late final AnimationController _fade = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 240),
+    duration: const Duration(milliseconds: 1100),
     value: 1,
   );
   late final AnimationController _pulse = AnimationController(
@@ -51,6 +52,7 @@ class _WritingBoardState extends State<WritingBoard>
     widget.exercise.shownCharacter,
   );
   int? _pointer;
+  bool _rejected = false;
 
   @override
   void initState() {
@@ -63,6 +65,9 @@ class _WritingBoardState extends State<WritingBoard>
     super.didUpdateWidget(previous);
     if (previous.exercise != widget.exercise) {
       _trail.clear();
+      _pointer = null;
+      _appear.value = 1;
+      _pulse.value = 0;
     }
     _refreshPainting();
     _updateGuide();
@@ -94,28 +99,42 @@ class _WritingBoardState extends State<WritingBoard>
     }
   }
 
-  void _start(PointerDownEvent event) {
-    if (_pointer != null || _pulse.isAnimating) {
+  void _start(PointerDownEvent event, Offset origin) {
+    if (_pointer != null && event.kind == PointerDeviceKind.touch) {
+      return;
+    }
+    _skipToNextCharacter();
+    if (widget.exercise.isStageComplete) {
       return;
     }
     _pointer = event.pointer;
     setState(() {
+      _rejected = false;
       _fade.value = 0;
       _trail
         ..clear()
-        ..add(event.localPosition);
+        ..add(event.localPosition - origin);
     });
   }
 
-  void _move(PointerMoveEvent event) {
+  void _skipToNextCharacter() {
+    if (!widget.exercise.isCharacterComplete) {
+      return;
+    }
+    _appear.value = 1;
+    _openNextCharacter(widget.exercise);
+  }
+
+  void _move(PointerMoveEvent event, Offset origin) {
     if (event.pointer != _pointer) {
       return;
     }
-    if ((event.localPosition - _trail.last).distance < _pointGap) {
+    final position = event.localPosition - origin;
+    if ((position - _trail.last).distance < _pointGap) {
       return;
     }
     setState(() {
-      _trail.add(event.localPosition);
+      _trail.add(position);
     });
   }
 
@@ -139,6 +158,9 @@ class _WritingBoardState extends State<WritingBoard>
     widget.onChanged(verdict);
     _updateGuide();
     if (verdict != StrokeVerdict.accepted) {
+      setState(() {
+        _rejected = true;
+      });
       _fade.forward();
       return;
     }
@@ -155,6 +177,10 @@ class _WritingBoardState extends State<WritingBoard>
 
   Future<void> _finishCharacter(WritingExercise exercise) async {
     await _pulse.forward(from: 0).orCancel;
+    _openNextCharacter(exercise);
+  }
+
+  void _openNextCharacter(WritingExercise exercise) {
     exercise.nextCharacter();
     if (exercise.isStageComplete && exercise.isTracing) {
       exercise.writeFromMemory();
@@ -171,28 +197,35 @@ class _WritingBoardState extends State<WritingBoard>
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = min(constraints.maxWidth, constraints.maxHeight);
-        return Center(
-          child: Semantics(
-            label: 'Поле для письма',
-            child: MouseRegion(
-              cursor: SystemMouseCursors.precise,
-              child: Listener(
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: _start,
-                onPointerMove: _move,
-                onPointerCancel: _cancel,
-                onPointerUp: (event) {
-                  _finish(event, size);
-                },
+        final origin = Offset(
+          (constraints.maxWidth - size) / 2,
+          (constraints.maxHeight - size) / 2,
+        );
+        return Semantics(
+          label: 'Поле для письма',
+          child: MouseRegion(
+            cursor: SystemMouseCursors.precise,
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (event) {
+                _start(event, origin);
+              },
+              onPointerMove: (event) {
+                _move(event, origin);
+              },
+              onPointerCancel: _cancel,
+              onPointerUp: (event) {
+                _finish(event, size);
+              },
+              child: Center(
                 child: CustomPaint(
                   size: Size.square(size),
-                  painter: StarGridPainter(
-                    color: palette.text.withValues(alpha: 0.45),
-                  ),
+                  painter: _BoardPaper(palette),
                   foregroundPainter: _BoardPainter(
                     painting: _painting,
                     exercise: widget.exercise,
                     trail: _trail,
+                    rejected: _rejected,
                     palette: palette,
                     appear: _appear,
                     fade: _fade,
@@ -209,11 +242,47 @@ class _WritingBoardState extends State<WritingBoard>
   }
 }
 
+class _BoardPaper extends CustomPainter {
+  const _BoardPaper(this.palette);
+
+  static const double _roundness = 0.075;
+
+  final Palette palette;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sheet = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.width * _roundness),
+    );
+    canvas
+      ..drawRRect(sheet, Paint()..color = palette.tile)
+      ..save()
+      ..clipRRect(sheet);
+    StarGridPainter(color: palette.text.withValues(alpha: 0.3))
+        .paint(canvas, size);
+    canvas.restore();
+    canvas.drawRRect(
+      sheet.deflate(0.8),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = palette.cardMark,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BoardPaper previous) {
+    return previous.palette != palette;
+  }
+}
+
 class _BoardPainter extends CustomPainter {
   _BoardPainter({
     required this.painting,
     required this.exercise,
     required this.trail,
+    required this.rejected,
     required this.palette,
     required this.appear,
     required this.fade,
@@ -223,7 +292,11 @@ class _BoardPainter extends CustomPainter {
 
   final StrokePainting painting;
   final WritingExercise exercise;
+  static const Color _wrongInk = Color(0xFFE5484D);
+  static const Interval _vanishing = Interval(0.55, 1);
+
   final List<Offset> trail;
+  final bool rejected;
   final Palette palette;
   final Animation<double> appear;
   final Animation<double> fade;
@@ -293,7 +366,9 @@ class _BoardPainter extends CustomPainter {
         ..strokeWidth = max(5, size.width * 0.026)
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = palette.ink.withValues(alpha: 1 - fade.value),
+        ..color = (rejected ? _wrongInk : palette.ink).withValues(
+          alpha: 1 - _vanishing.transform(fade.value),
+        ),
     );
   }
 

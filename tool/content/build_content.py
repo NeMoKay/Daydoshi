@@ -7,7 +7,8 @@ import sqlite3
 import unicodedata
 from pathlib import Path
 
-HSK_LEVELS = (1, 2, 3, 4)
+from word_source import COLLECTION_LEVEL, HSK_LEVELS, load_collections, load_words
+
 MAX_SENSES = 6
 MAX_SENSE_LENGTH = 160
 
@@ -57,6 +58,23 @@ CREATE TABLE word_topics(
     word_id INTEGER NOT NULL REFERENCES words(id),
     topic TEXT NOT NULL REFERENCES topics(code),
     PRIMARY KEY(word_id, topic)
+) WITHOUT ROWID;
+CREATE TABLE collections(
+    code TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    position INTEGER NOT NULL
+);
+CREATE TABLE collection_lists(
+    id TEXT PRIMARY KEY,
+    collection TEXT NOT NULL REFERENCES collections(code),
+    title TEXT NOT NULL,
+    position INTEGER NOT NULL
+);
+CREATE TABLE collection_words(
+    list_id TEXT NOT NULL REFERENCES collection_lists(id),
+    position INTEGER NOT NULL,
+    word_id INTEGER NOT NULL REFERENCES words(id),
+    PRIMARY KEY(list_id, position)
 ) WITHOUT ROWID;
 CREATE TABLE dictionary(
     id INTEGER PRIMARY KEY,
@@ -108,6 +126,17 @@ def clean_markup(text):
     text = text.replace("\\[", "[").replace("\\]", "]")
     text = re.sub(r"\s+", " ", text)
     return text.strip(" ;")
+
+
+def clean_pinyin(text):
+    text = re.sub(r"\[/?[a-z*!'][^\]]*\]", " ", text)
+    readings = []
+    for part in re.split(r"[,;]", text):
+        words = [word for word in part.split() if not re.search(r"[а-яё\u4e00-\u9fff]", word.lower())]
+        reading = " ".join(words)
+        if reading and reading not in readings:
+            readings.append(reading)
+    return ", ".join(readings)
 
 
 def is_heading(sense):
@@ -167,7 +196,7 @@ def read_bkrs(path, wanted):
             line = raw.rstrip("\n")
             if not line.strip():
                 if head in wanted and len(lines) >= 2:
-                    entries[head] = (lines[0], " ".join(lines[1:]))
+                    entries[head] = (clean_pinyin(lines[0]), " ".join(lines[1:]))
                 head = None
                 lines = []
             elif line[0] != " " and head is None:
@@ -220,6 +249,39 @@ def write_strokes(db, path, characters):
             )
             count += 1
     return count
+
+
+def add_own_texts(words, translations, examples):
+    for word in words:
+        if "gloss" in word:
+            translations[word["no"]] = (word["hanzi_official"], word["gloss"])
+            examples[word["no"]] = word["example_ru"]
+
+
+def add_word_topics(path, words, topics):
+    codes = {word["no"]: word["topic"] for word in words if word.get("topic")}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        number, code = line.split(" ")
+        codes[int(number)] = code
+    members = {code: chosen for code, _, chosen in topics}
+    for word in words:
+        if word["no"] in codes:
+            members[codes[word["no"]]].append(word)
+    return topics
+
+
+def write_collections(db, collections):
+    for position, (code, title, lists) in enumerate(collections):
+        db.execute("INSERT INTO collections VALUES(?, ?, ?)", (code, title, position))
+        for place, (list_id, name, numbers) in enumerate(lists):
+            db.execute(
+                "INSERT INTO collection_lists VALUES(?, ?, ?, ?)",
+                (list_id, code, name, place),
+            )
+            db.executemany(
+                "INSERT INTO collection_words VALUES(?, ?, ?)",
+                [(list_id, index, number) for index, number in enumerate(numbers)],
+            )
 
 
 def read_topics(path, words):
@@ -284,11 +346,14 @@ def write_dictionary(db, cedict, bkrs, words, translations):
     levels = {}
     own_glosses = {}
     for word in words:
-        levels.setdefault(word["hanzi"], word["level"])
+        if word["level"] != COLLECTION_LEVEL:
+            levels.setdefault(word["hanzi"], word["level"])
         own_glosses.setdefault(word["hanzi"], []).append(translations[word["no"]][1])
     traditional_forms = dict(cedict)
     for word in words:
         traditional_forms.setdefault(word["hanzi"], word["traditional"])
+    for word in words:
+        bkrs.setdefault(word["hanzi"], (word["pinyin"], ""))
     identifier = 0
     for simplified in sorted(bkrs, key=lambda item: (levels.get(item, 9), len(item), item)):
         pinyin, body = bkrs[simplified]
@@ -332,9 +397,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     options = parser.parse_args()
 
-    all_words = json.loads(options.hsk.read_text(encoding="utf-8"))
-    words = [word for word in all_words if word["level"] in HSK_LEVELS]
-    translations = read_translations(Path(__file__).parent / "ru")
+    folder = Path(__file__).parent
+    words = load_words(options.hsk)
+    translations = read_translations(folder / "ru")
+    examples = read_examples(folder / "examples")
+    add_own_texts(words, translations, examples)
     cedict = read_cedict(options.cedict)
     wanted = set(cedict) | {word["hanzi"] for word in words}
     bkrs = read_bkrs(options.bkrs, wanted)
@@ -343,10 +410,12 @@ def main():
     database_path.unlink(missing_ok=True)
     db = sqlite3.connect(database_path)
     db.executescript(SCHEMA)
-    write_words(db, words, translations, read_examples(Path(__file__).parent / "examples"))
+    write_words(db, words, translations, examples)
     characters = read_characters(options.characters, words)
     stroke_count = write_strokes(db, options.strokes, characters)
-    write_topics(db, read_topics(Path(__file__).parent / "topics.txt", words))
+    topics = read_topics(folder / "topics.txt", words)
+    write_topics(db, add_word_topics(folder / "topics_hsk5.txt", words, topics))
+    write_collections(db, load_collections(words))
     dictionary_size = write_dictionary(db, cedict, bkrs, words, translations)
     db.execute("INSERT INTO meta VALUES('dictionary_size', ?)", (str(dictionary_size),))
     db.execute("INSERT INTO dictionary_search(dictionary_search) VALUES('optimize')")
@@ -359,7 +428,7 @@ def main():
     version = hashlib.sha256(packed).hexdigest()[:12]
     options.output.with_name("content_version.txt").write_text(version + "\n")
     print(
-        f"Слов HSK: {len(words)}, статей словаря: {dictionary_size}, "
+        f"Слов: {len(words)}, статей словаря: {dictionary_size}, "
         f"иероглифов с чертами: {stroke_count}, "
         f"база: {database_path.stat().st_size // 1024} КБ, "
         f"сжато: {len(packed) // 1024} КБ"

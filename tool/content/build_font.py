@@ -1,9 +1,10 @@
 import argparse
-import json
 from pathlib import Path
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+
+from word_source import load_words
 
 FAMILY = "Shilao Kai"
 POSTSCRIPT = "ShilaoKai-Regular"
@@ -22,10 +23,9 @@ def gb2312_characters():
 
 def word_characters(path):
     characters = set()
-    for word in json.loads(path.read_text(encoding="utf-8")):
-        if word["level"] in (1, 2, 3, 4):
-            for field in ("hanzi", "traditional", "example_zh"):
-                characters.update(word[field])
+    for word in load_words(path):
+        for field in ("hanzi", "traditional", "example_zh"):
+            characters.update(word[field])
     return characters
 
 

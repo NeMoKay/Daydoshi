@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_motion.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
 
 class Pressable extends StatefulWidget {
   const Pressable({
@@ -13,6 +15,8 @@ class Pressable extends StatefulWidget {
     this.semanticLabel,
     this.selected,
     this.autofocus = false,
+    this.depth = PaperDepth.flat,
+    this.onHover,
   });
 
   final VoidCallback? onPressed;
@@ -23,6 +27,8 @@ class Pressable extends StatefulWidget {
   final String? semanticLabel;
   final bool? selected;
   final bool autofocus;
+  final PaperDepth depth;
+  final ValueChanged<bool>? onHover;
 
   @override
   State<Pressable> createState() {
@@ -31,39 +37,111 @@ class Pressable extends StatefulWidget {
 }
 
 class _PressableState extends State<Pressable> {
+  static const double _lift = 4;
+
   bool _pressed = false;
+  bool _hovered = false;
+  bool _focused = false;
+
+  bool get _raised {
+    return _hovered && !_pressed && widget.onPressed != null;
+  }
+
+  PaperDepth get _depth {
+    if (!_raised) {
+      return widget.depth;
+    }
+    switch (widget.depth) {
+      case PaperDepth.flat:
+        return PaperDepth.flat;
+      case PaperDepth.low:
+        return PaperDepth.card;
+      case PaperDepth.card:
+      case PaperDepth.lifted:
+      case PaperDepth.floating:
+        return PaperDepth.lifted;
+    }
+  }
+
+  double get _rise {
+    if (!_raised || widget.depth == PaperDepth.flat) {
+      return 0;
+    }
+    return widget.depth == PaperDepth.low ? _lift / 2 : _lift;
+  }
+
+  void _hover(bool value) {
+    widget.onHover?.call(value);
+    setState(() {
+      _hovered = value;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(widget.radius),
+    final corners = BorderRadius.circular(widget.radius);
+    final shape = RoundedRectangleBorder(borderRadius: corners);
+    final paper = Material(
+      color: widget.color,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        autofocus: widget.autofocus,
+        onTap: widget.onPressed,
+        onHighlightChanged: (value) {
+          setState(() {
+            _pressed = value;
+          });
+        },
+        onFocusChange: (value) {
+          setState(() {
+            _focused = value;
+          });
+        },
+        hoverColor: palette.text.withValues(alpha: 0.05),
+        focusColor: Colors.transparent,
+        highlightColor: palette.text.withValues(alpha: 0.05),
+        splashFactory: NoSplash.splashFactory,
+        customBorder: shape,
+        child: Padding(padding: widget.padding, child: widget.child),
+      ),
     );
     return Semantics(
       button: true,
       label: widget.semanticLabel,
       selected: widget.selected,
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
-        child: Material(
-          color: widget.color,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            autofocus: widget.autofocus,
-            onTap: widget.onPressed,
-            onHighlightChanged: (value) {
-              setState(() {
-                _pressed = value;
-              });
-            },
-            hoverColor: palette.text.withValues(alpha: 0.05),
-            focusColor: palette.text.withValues(alpha: 0.10),
-            splashFactory: NoSplash.splashFactory,
-            customBorder: shape,
-            child: Padding(padding: widget.padding, child: widget.child),
+      child: MouseRegion(
+        onEnter: (event) {
+          _hover(true);
+        },
+        onExit: (event) {
+          _hover(false);
+        },
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : 1,
+          duration: AppMotion.touch,
+          curve: AppMotion.arrive,
+          child: AnimatedContainer(
+            duration: AppMotion.hover,
+            curve: AppMotion.arrive,
+            transform: Matrix4.translationValues(0, -_rise, 0),
+            decoration: BoxDecoration(
+              borderRadius: corners,
+              boxShadow: PaperShadow.of(palette, _depth),
+            ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: corners,
+              border: Border.all(
+                color: _focused
+                    ? palette.highlight
+                    : widget.depth == PaperDepth.flat
+                    ? palette.rim.withValues(alpha: 0)
+                    : palette.rim,
+                width: _focused ? 3 : 1,
+              ),
+            ),
+            child: paper,
           ),
         ),
       ),
@@ -97,6 +175,7 @@ class PillButton extends StatelessWidget {
       onPressed: onPressed,
       color: color,
       radius: 28,
+      depth: PaperDepth.low,
       autofocus: autofocus,
       padding: compact
           ? const EdgeInsets.symmetric(horizontal: 20, vertical: 11)
@@ -106,7 +185,7 @@ class PillButton extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: compact ? 16 : 20, color: foreground),
+            Icon(icon, size: compact ? 18 : 21, color: foreground),
             const SizedBox(width: 10),
           ],
           Text(
@@ -132,6 +211,7 @@ class RoundIconButton extends StatelessWidget {
     required this.color,
     required this.foreground,
     this.size = 44,
+    this.depth = PaperDepth.low,
   });
 
   final IconData icon;
@@ -140,6 +220,7 @@ class RoundIconButton extends StatelessWidget {
   final Color color;
   final Color foreground;
   final double size;
+  final PaperDepth depth;
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +231,7 @@ class RoundIconButton extends StatelessWidget {
         onPressed: onPressed,
         color: color,
         radius: size / 2,
+        depth: depth,
         semanticLabel: tooltip,
         child: SizedBox.square(
           dimension: size,

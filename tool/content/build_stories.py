@@ -1,13 +1,13 @@
 import argparse
 import gzip
 import hashlib
-import json
 import math
 import re
 import sqlite3
 from pathlib import Path
 
-HSK_LEVELS = (1, 2, 3, 4)
+from word_source import COLLECTION_LEVEL, load_words
+
 KIND_CODES = {
     "名": "n",
     "动": "v",
@@ -39,8 +39,35 @@ MODAL_WORDS = set("会 能 可以 想 要 应该 愿意 敢 该 能够 需要 �
 QUESTION_WORDS = set(
     "谁 什么 哪 哪儿 哪里 哪个 哪些 几 多少 怎么 怎么样 为什么 怎样 怎么办".split()
 )
-PINYIN_FIXES = (("yì ge", "yí ge"), ("Yì ge", "Yí ge"), ("Zùijìn", "Zuìjìn"))
+PINYIN_FIXES = (
+    ("yì ge", "yí ge"),
+    ("Yì ge", "Yí ge"),
+    ("Zùijìn", "Zuìjìn"),
+    ("shēntǐ bùlì", "shēntǐ búlì"),
+    ("Jiǎrú míngtiān bù xià yǔ", "Jiǎrú míngtiān bú xià yǔ"),
+    ("miànlíngzhe", "miànlínzhe"),
+    ("jiā lǐ wéiyì de", "jiā lǐ wéiyī de"),
+    ("Xuéxiào tǒngyì ānpái", "Xuéxiào tǒngyī ānpái"),
+    ("wěiba yǎo gè bù tíng", "wěiba yáo ge bù tíng"),
+    ("Shù shang jiéle", "Shù shang jiēle"),
+    ("yòu zhōng jiǎngle", "yòu zhòngjiǎng le"),
+    ("wǒmen de xiǎng bànfǎ", "wǒmen děi xiǎng bànfǎ"),
+    ("yǒu hěn zhǎng de lìshǐ", "yǒu hěn cháng de lìshǐ"),
+    ("zhǒngzi zhǒng zài de lǐ", "zhǒngzi zhòng zài dì lǐ"),
+    ("jiùle yì zhǐ shòushāng", "jiùle yì zhī shòushāng"),
+    ("Tā de lǎopó shì", "Tā de lǎopo shì"),
+    ("yàobú jiù wǎn", "yàobù jiù wǎn"),
+    ("yīnliàng diào xiǎo", "yīnliàng tiáo xiǎo"),
+    ("shí yuè yí rì", "shí yuè yī rì"),
+    ("Èn, hǎo de", "Ǹg, hǎo de"),
+    ("zǐnǚguo de xìngfú", "zǐnǚ guò de xìngfú"),
+)
 PHRASE_KINDS = {
+    "主动": "ad",
+    "平均": "ad",
+    "半夜": "t",
+    "白": "ad",
+    "天上": "l",
     "打电话": "v",
     "做饭": "v",
     "下雨": "v",
@@ -62,6 +89,7 @@ PHRASE_KINDS = {
     "零下": "l",
     "十字路口": "n",
 }
+HOMOGRAPHS = ("早点",)
 SCHEMA = """
 DROP TABLE IF EXISTS story_variant_lines;
 DROP TABLE IF EXISTS story_variants;
@@ -109,6 +137,8 @@ CREATE TABLE extra_words(
 
 
 def kinds_of(word):
+    if "kinds" in word:
+        return word["kinds"]
     if word["hanzi"] in PHRASE_KINDS:
         return PHRASE_KINDS[word["hanzi"]]
     codes = []
@@ -132,7 +162,7 @@ def kinds_of(word):
 
 def read_stories(folder):
     stories = []
-    for path in sorted(folder.glob("hsk*.txt")):
+    for path in [*sorted(folder.glob("hsk*.txt")), folder / "added.txt"]:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
                 continue
@@ -150,7 +180,7 @@ def read_stories(folder):
 
 def read_variants(folder):
     variants = {}
-    for path in sorted(folder.glob("variants-hsk*.txt")):
+    for path in sorted(folder.glob("variants-*.txt")):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             place = f"{path.name}:{number}"
             if not line.strip():
@@ -212,17 +242,18 @@ def main():
             (wrong, right),
         )
 
-    words = json.loads(options.hsk.read_text(encoding="utf-8"))
+    words = load_words(options.hsk)
     for word in words:
-        if word["level"] in HSK_LEVELS:
-            db.execute(
-                "UPDATE words SET kinds = ? WHERE id = ?", (kinds_of(word), word["no"])
-            )
+        db.execute(
+            "UPDATE words SET kinds = ? WHERE id = ?", (kinds_of(word), word["no"])
+        )
 
     folder = Path(__file__).parent / "stories"
-    known = {word["hanzi"] for word in words if word["level"] in HSK_LEVELS}
+    known = {}
+    for word in words:
+        known[word["hanzi"]] = known.get(word["hanzi"], "") + kinds_of(word)
     for row in read_glossary(folder / "glossary.txt"):
-        if row[0] not in known:
+        if row[0] not in known or row[0] in HOMOGRAPHS:
             db.execute("INSERT INTO extra_words VALUES(?, ?, ?, ?)", row)
 
     lists = {
@@ -232,6 +263,7 @@ def main():
             "JOIN words ON words.id = word_topics.word_id"
         )
     }
+    lists |= {code for (code,) in db.execute("SELECT code FROM collections")}
     stories = read_stories(folder)
     named = [story[0] for story in stories]
     if sorted(named) != sorted(lists):
@@ -242,7 +274,7 @@ def main():
     count = 0
     versions = 0
     for identifier, (list_id, title, translation, lines) in enumerate(stories, 1):
-        level = int(list_id[3])
+        level = int(list_id[3]) if list_id.startswith("hsk") else COLLECTION_LEVEL
         db.execute(
             "INSERT INTO stories VALUES(?, ?, ?, ?, ?)",
             (identifier, list_id, title, translation, level),

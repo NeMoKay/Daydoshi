@@ -6,6 +6,7 @@ import '../../domain/word_example.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import 'copy_button.dart';
 import 'sound_button.dart';
 
 class ExampleMask {
@@ -72,46 +73,66 @@ class _ExampleCardState extends State<ExampleCard> {
         child: Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    children: [
-                      for (final part in example.parts)
-                        _Piece(
-                          text: part,
-                          style: AppText.hanzi(context, size: 25),
-                          marked: part == widget.word.hanzi,
-                          hidden: mask.word && part == widget.word.hanzi,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  _Phrase(
-                    text: example.translation,
-                    style: AppText.body(context),
-                    hidden: mask.translation,
-                  ),
-                  if (showsPinyin) ...[
-                    const SizedBox(height: 2),
-                    _Phrase(
-                      text: example.pinyin,
-                      style: AppText.pinyin(
-                        context,
-                        size: 15,
-                      ).copyWith(color: palette.textMuted),
-                      hidden: mask.pinyin,
+              child: _Selectable(
+                enabled: !mask.hidesSomething,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      children: [
+                        for (final part in example.parts)
+                          _Piece(
+                            text: part,
+                            style: AppText.hanzi(context, size: 25),
+                            marked: part == widget.word.hanzi,
+                            hidden: mask.word && part == widget.word.hanzi,
+                          ),
+                      ],
                     ),
+                    const SizedBox(height: 4),
+                    _Phrase(
+                      text: example.translation,
+                      style: AppText.body(context),
+                      hidden: mask.translation,
+                    ),
+                    if (showsPinyin) ...[
+                      const SizedBox(height: 2),
+                      _Phrase(
+                        text: example.pinyin,
+                        style: AppText.pinyin(
+                          context,
+                          size: 15,
+                        ).copyWith(color: palette.textMuted),
+                        hidden: mask.pinyin,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             const SizedBox(width: 12),
+            CopyButton(text: example.chinese),
+            const SizedBox(width: 8),
             SoundButton.round(asset: SpeechAssets.example(example), size: 38),
           ],
         ),
       ),
     );
+  }
+}
+
+class _Selectable extends StatelessWidget {
+  const _Selectable({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) {
+      return child;
+    }
+    return SelectionArea(child: child);
   }
 }
 

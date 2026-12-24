@@ -3,26 +3,81 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../theme/paper_depth.dart';
 import 'dialogs.dart';
 import 'pressable.dart';
 
-class SettingBlock extends StatelessWidget {
-  const SettingBlock({super.key, required this.children});
+class SettingSection extends StatelessWidget {
+  const SettingSection({
+    super.key,
+    required this.title,
+    required this.child,
+    this.note,
+  });
 
-  final List<Widget> children;
+  static const double _titleWidth = 236;
+
+  final String title;
+  final String? note;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-      decoration: BoxDecoration(
-        color: Palette.of(context).surface,
-        borderRadius: BorderRadius.circular(28),
+    final details = note;
+    return Padding(
+      padding: const EdgeInsets.only(top: 28),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: _titleWidth,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 16, 26, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: AppText.heading(context)),
+                  ),
+                  if (details != null) ...[
+                    const SizedBox(height: 6),
+                    Text(details, style: AppText.muted(context)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Expanded(child: child),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
+    );
+  }
+}
+
+class SettingBlock extends StatelessWidget {
+  const SettingBlock({
+    super.key,
+    required this.children,
+    this.depth = PaperDepth.card,
+  });
+
+  final List<Widget> children;
+  final PaperDepth depth;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    if (depth == PaperDepth.flat) {
+      return rows;
+    }
+    return PaperSheet(
+      depth: depth,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      child: rows,
     );
   }
 }
@@ -181,7 +236,7 @@ class SettingAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    final color = dangerous ? const Color(0xFFD92D3A) : palette.text;
+    final color = dangerous ? palette.danger : palette.text;
     final details = description;
     return Pressable(
       color: palette.surface,

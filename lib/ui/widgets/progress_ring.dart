@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../scene/sea_look.dart';
 import '../theme/palette.dart';
+import 'paper_boat.dart';
 
 class ProgressRing extends StatelessWidget {
   const ProgressRing({
@@ -13,7 +15,7 @@ class ProgressRing extends StatelessWidget {
     this.thickness = 10,
     this.color,
     this.trackColor,
-    this.showsBead = false,
+    this.carriesBoat = false,
   });
 
   final double value;
@@ -21,7 +23,7 @@ class ProgressRing extends StatelessWidget {
   final double thickness;
   final Color? color;
   final Color? trackColor;
-  final bool showsBead;
+  final bool carriesBoat;
   final Widget child;
 
   @override
@@ -38,7 +40,7 @@ class ProgressRing extends StatelessWidget {
             thickness: thickness,
             color: color ?? palette.accent,
             trackColor: trackColor ?? palette.track,
-            showsBead: showsBead,
+            boat: carriesBoat ? BoatColors.of(palette) : null,
           ),
           child: SizedBox.square(
             dimension: size,
@@ -57,14 +59,14 @@ class _RingPainter extends CustomPainter {
     required this.thickness,
     required this.color,
     required this.trackColor,
-    required this.showsBead,
+    required this.boat,
   });
 
   final double value;
   final double thickness;
   final Color color;
   final Color trackColor;
-  final bool showsBead;
+  final BoatColors? boat;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -79,26 +81,27 @@ class _RingPainter extends CustomPainter {
       paint.color = color;
       canvas.drawArc(area, -pi / 2, 2 * pi * value, false, paint);
     }
-    if (showsBead) {
-      _paintBead(canvas, area);
+    final colors = boat;
+    if (colors != null) {
+      _paintBoat(canvas, area, colors);
     }
   }
 
-  void _paintBead(Canvas canvas, Rect area) {
+  void _paintBoat(Canvas canvas, Rect area, BoatColors colors) {
     final angle = 2 * pi * value - pi / 2;
-    final direction = Offset(cos(angle), sin(angle));
-    final place = area.center + direction * (area.width / 2);
-    canvas
-      ..drawCircle(
-        place,
-        thickness * 0.72,
-        Paint()..color = const Color(0xFFFFFFFF),
-      )
-      ..drawCircle(
-        place + Offset(-direction.dy, direction.dx) * thickness * 0.16,
-        thickness * 0.34,
-        Paint()..color = const Color(0xFF0C0C0E),
-      );
+    final place =
+        area.center + Offset(cos(angle), sin(angle)) * (area.width / 2);
+    final width = thickness * 3.1;
+    final height = width * PaperBoat.proportion;
+    BoatDrawing.draw(
+      canvas,
+      Rect.fromCenter(
+        center: place - Offset(0, height * 0.16),
+        width: width,
+        height: height,
+      ),
+      colors,
+    );
   }
 
   @override
@@ -106,6 +109,7 @@ class _RingPainter extends CustomPainter {
     return previous.value != value ||
         previous.color != color ||
         previous.trackColor != trackColor ||
-        previous.thickness != thickness;
+        previous.thickness != thickness ||
+        previous.boat != boat;
   }
 }

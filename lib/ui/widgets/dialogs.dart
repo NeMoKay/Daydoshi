@@ -26,7 +26,8 @@ class SoftDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     return Dialog(
-      backgroundColor: palette.background,
+      backgroundColor: palette.surface,
+      elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(36)),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: width),
@@ -39,9 +40,9 @@ class SoftDialog extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: AppText.title(context).copyWith(fontSize: 20),
+                style: AppText.display(context, size: 23),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               ...children,
             ],
           ),
@@ -68,7 +69,7 @@ class DialogButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    final color = primary ? palette.strong : palette.surface;
+    final color = primary ? palette.strong : palette.surfaceMuted;
     final foreground = primary ? palette.onStrong : palette.text;
     return Padding(
       padding: const EdgeInsets.only(top: 10),

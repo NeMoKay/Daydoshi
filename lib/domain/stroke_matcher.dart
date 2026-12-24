@@ -3,12 +3,18 @@ import 'dart:math';
 import 'strokes.dart';
 
 class StrokeMatcher {
-  const StrokeMatcher({this.leniency = 1});
+  const StrokeMatcher({this.leniency = 1, this.requiresHooks = true});
+
+  const StrokeMatcher.forgiving() : leniency = 1.7, requiresHooks = false;
 
   static const double _averageDistance = 350;
   static const double _endDistance = 250;
   static const double _curveDistance = 0.4;
   static const double _minimumLength = 0.35;
+  static const double _dotLength = 260;
+  static const double _dotDistance = 110;
+  static const double _hookShare = 0.35;
+  static const double _hookTurn = 0.6;
   static const int _curvePoints = 30;
   static const double _curveStep = 0.05;
   static const List<double> _rotations = [
@@ -20,6 +26,7 @@ class StrokeMatcher {
   ];
 
   final double leniency;
+  final bool requiresHooks;
 
   bool matches({
     required List<StrokePoint> drawn,
@@ -28,11 +35,32 @@ class StrokeMatcher {
     required bool outlineVisible,
   }) {
     final points = _withoutRepeats(drawn);
+    final wanted = character.medians[strokeIndex];
+    if (!requiresHooks && _marksDot(points, wanted)) {
+      return true;
+    }
     if (points.length < 2) {
       return false;
     }
     final distanceFactor = outlineVisible || strokeIndex > 0 ? 0.5 : 1.0;
-    final median = character.medians[strokeIndex];
+    if (_isChosen(points, wanted, character, strokeIndex, distanceFactor)) {
+      return true;
+    }
+    if (requiresHooks) {
+      return false;
+    }
+    final plain = _withoutHook(wanted);
+    return plain.length < wanted.length &&
+        _isChosen(points, plain, character, strokeIndex, distanceFactor);
+  }
+
+  bool _isChosen(
+    List<StrokePoint> points,
+    List<StrokePoint> median,
+    CharacterStrokes character,
+    int strokeIndex,
+    double distanceFactor,
+  ) {
     final distance = _averageDistanceTo(points, median);
     if (!_fits(points, median, distanceFactor, leniency)) {
       return false;
@@ -89,6 +117,33 @@ class StrokeMatcher {
       return false;
     }
     return _sameShape(points, median, leniency);
+  }
+
+  static bool _marksDot(List<StrokePoint> points, List<StrokePoint> median) {
+    if (points.isEmpty || _length(median) > _dotLength) {
+      return false;
+    }
+    if (_length(points) > _length(median) * _minimumLength) {
+      return false;
+    }
+    return _averageDistanceTo(points, median) <= _dotDistance;
+  }
+
+  static List<StrokePoint> _withoutHook(List<StrokePoint> median) {
+    final limit = _length(median) * _hookShare;
+    var tail = 0.0;
+    for (var index = median.length - 2; index > 0; index -= 1) {
+      tail += median[index].distanceTo(median[index + 1]);
+      if (tail > limit) {
+        return median;
+      }
+      final before = median[index].minus(median[index - 1]);
+      final after = median.last.minus(median[index]);
+      if (_cosine(before, after) < _hookTurn) {
+        return median.sublist(0, index + 1);
+      }
+    }
+    return median;
   }
 
   static List<StrokePoint> _withoutRepeats(List<StrokePoint> points) {
