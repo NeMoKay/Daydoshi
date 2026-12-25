@@ -53,6 +53,7 @@ class _WritingBoardState extends State<WritingBoard>
     widget.exercise.shownCharacter,
   );
   int? _pointer;
+  bool _hurried = false;
   bool _rejected = false;
 
   @override
@@ -104,6 +105,7 @@ class _WritingBoardState extends State<WritingBoard>
     if (_pointer != null && event.kind == PointerDeviceKind.touch) {
       return;
     }
+    _hurried = widget.exercise.isCharacterComplete;
     _skipToNextCharacter();
     if (widget.exercise.isStageComplete) {
       return;
@@ -153,11 +155,18 @@ class _WritingBoardState extends State<WritingBoard>
     _pointer = null;
     final scale = StrokeScale(size);
     final exercise = widget.exercise;
-    final verdict = exercise.submit([
-      for (final point in _trail) scale.fromScreen(point),
-    ]);
+    final drawn = [for (final point in _trail) scale.fromScreen(point)];
+    if (_hurried && WritingExercise.isTap(drawn) && !exercise.accepts(drawn)) {
+      setState(_trail.clear);
+      return;
+    }
+    final verdict = exercise.submit(drawn);
     widget.onChanged(verdict);
     _updateGuide();
+    if (verdict == StrokeVerdict.hinted) {
+      setState(_trail.clear);
+      return;
+    }
     if (verdict != StrokeVerdict.accepted) {
       setState(() {
         _rejected = true;
@@ -281,6 +290,10 @@ class _BoardPainter extends CustomPainter {
     }
     _paintWritten(canvas, scale);
     if (exercise.showsNextStroke && !exercise.isCharacterComplete) {
+      if (!exercise.showsOutline) {
+        final next = exercise.strokeIndex;
+        painting.paintStroke(canvas, scale, next, palette.outline);
+      }
       painting.paintPart(
         canvas,
         scale,

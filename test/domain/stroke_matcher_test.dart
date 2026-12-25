@@ -145,6 +145,67 @@ void main() {
     expect(exercise.mistakes, 0);
   });
 
+  group('нажатие на поле', () {
+    const corner = [StrokePoint(60, 60), StrokePoint(66, 64)];
+
+    test('показывает только следующую черту и не считается ошибкой', () {
+      final exercise = WritingExercise(
+        characters: [ben],
+        startsWithOutline: false,
+      );
+      expect(exercise.submit(corner), StrokeVerdict.hinted);
+      expect(exercise.showsNextStroke, isTrue);
+      expect(exercise.showsOutline, isFalse);
+      expect(exercise.submit(ben.medians[0]), StrokeVerdict.accepted);
+      expect(exercise.showsNextStroke, isFalse);
+      expect(exercise.mistakes, 0);
+    });
+
+    test('второе подряд показывает весь иероглиф до его конца', () {
+      final exercise = WritingExercise(
+        characters: [ben, strokesOf('人')],
+        startsWithOutline: false,
+      );
+      exercise
+        ..submit(corner)
+        ..submit(corner);
+      expect(exercise.showsOutline, isTrue);
+      for (final median in ben.medians) {
+        expect(exercise.showsOutline, isTrue);
+        expect(exercise.submit(median), StrokeVerdict.accepted);
+      }
+      exercise.nextCharacter();
+      expect(exercise.showsOutline, isFalse);
+      expect(exercise.showsNextStroke, isFalse);
+      expect(exercise.mistakes, 0);
+    });
+
+    test('по месту точки ставит саму точку, если правила мягкие', () {
+      final dotted = strokesOf('点');
+      final exercise = WritingExercise(
+        characters: [dotted],
+        startsWithOutline: false,
+        matcher: const StrokeMatcher.forgiving(),
+      );
+      for (final median in dotted.medians.take(5)) {
+        exercise.submit(median);
+      }
+      expect(exercise.submit(corner), StrokeVerdict.hinted);
+      final dot = dotted.medians[5];
+      expect(exercise.submit([dot[dot.length ~/ 2]]), StrokeVerdict.accepted);
+    });
+
+    test('короткая, но настоящая линия остаётся чертой', () {
+      final exercise = WritingExercise(
+        characters: [ben],
+        startsWithOutline: false,
+      );
+      const short = [StrokePoint(60, 60), StrokePoint(120, 60)];
+      expect(exercise.submit(short), StrokeVerdict.rejected);
+      expect(exercise.mistakes, 1);
+    });
+  });
+
   test('после трёх промахов показывается нужная черта', () {
     final exercise = WritingExercise(
       characters: [ben],

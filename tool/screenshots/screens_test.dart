@@ -170,6 +170,20 @@ void main() {
       await hand.writeStroke(release: false);
       await save(tester, '${name}_08_writing_trace');
       await tester.tap(tip('Закончить урок'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Начать урок'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      hand.exercise.writeFromMemory();
+      await hand.writeStroke();
+      await hand.tapCorner();
+      await tester.pump(const Duration(milliseconds: 700));
+      await save(tester, '${name}_29_writing_hint');
+      await hand.tapCorner();
+      await tester.pump(const Duration(milliseconds: 700));
+      await save(tester, '${name}_30_writing_whole');
+      await tester.tap(tip('Закончить урок'));
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump(const Duration(milliseconds: 600));
 

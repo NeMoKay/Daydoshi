@@ -1,7 +1,7 @@
 import 'stroke_matcher.dart';
 import 'strokes.dart';
 
-enum StrokeVerdict { accepted, reversed, rejected }
+enum StrokeVerdict { accepted, reversed, rejected, hinted }
 
 class WritingExercise {
   WritingExercise({
@@ -11,12 +11,14 @@ class WritingExercise {
   }) : _tracing = startsWithOutline;
 
   static const int missesBeforeHint = 3;
+  static const double _tapSize = 36;
 
   final List<CharacterStrokes> characters;
   final StrokeMatcher matcher;
 
   bool _tracing;
   bool _hinted = false;
+  bool _strokeHinted = false;
   int _characterIndex = 0;
   int _strokeIndex = 0;
   int _misses = 0;
@@ -51,7 +53,7 @@ class WritingExercise {
   }
 
   bool get showsNextStroke {
-    return _hinted || _misses >= missesBeforeHint;
+    return _hinted || _strokeHinted || _misses >= missesBeforeHint;
   }
 
   CharacterStrokes get shownCharacter {
@@ -72,20 +74,37 @@ class WritingExercise {
     return !isStageComplete && _strokeIndex >= shownCharacter.length;
   }
 
-  StrokeVerdict submit(List<StrokePoint> drawn) {
+  static bool isTap(List<StrokePoint> drawn) {
+    return drawn.every((point) {
+      return point.distanceTo(drawn.first) < _tapSize;
+    });
+  }
+
+  bool accepts(List<StrokePoint> drawn) {
     if (isStageComplete || isCharacterComplete) {
-      return StrokeVerdict.rejected;
+      return false;
     }
-    final matched = matcher.matches(
+    return matcher.matches(
       drawn: drawn,
       character: shownCharacter,
       strokeIndex: _strokeIndex,
       outlineVisible: showsOutline,
     );
-    if (matched) {
+  }
+
+  StrokeVerdict submit(List<StrokePoint> drawn) {
+    if (isStageComplete || isCharacterComplete) {
+      return StrokeVerdict.rejected;
+    }
+    if (accepts(drawn)) {
       _strokeIndex += 1;
       _misses = 0;
+      _strokeHinted = false;
       return StrokeVerdict.accepted;
+    }
+    if (isTap(drawn)) {
+      _showMore();
+      return StrokeVerdict.hinted;
     }
     _misses += 1;
     _mistakes += 1;
@@ -96,6 +115,14 @@ class WritingExercise {
       outlineVisible: showsOutline,
     );
     return reversed ? StrokeVerdict.reversed : StrokeVerdict.rejected;
+  }
+
+  void _showMore() {
+    if (showsNextStroke) {
+      _hinted = true;
+    } else {
+      _strokeHinted = true;
+    }
   }
 
   void nextCharacter() {
@@ -113,6 +140,7 @@ class WritingExercise {
     _strokeIndex = 0;
     _misses = 0;
     _hinted = false;
+    _strokeHinted = false;
   }
 
   void showHint() {
@@ -123,5 +151,6 @@ class WritingExercise {
     _characterIndex = 0;
     _strokeIndex = 0;
     _misses = 0;
+    _strokeHinted = false;
   }
 }

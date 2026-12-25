@@ -50,6 +50,11 @@ class Handwriting {
     }
   }
 
+  Future<void> tapCorner() async {
+    await tester.tapAt(_board.topLeft + const Offset(12, 12));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
   Future<void> writeAll() async {
     var strokes = 0;
     while (!exercise.isComplete && strokes < 200) {

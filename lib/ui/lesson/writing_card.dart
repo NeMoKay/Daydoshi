@@ -36,7 +36,11 @@ class WritingCard extends StatefulWidget {
       case StrokeVerdict.rejected:
         return exercise.showsNextStroke
             ? 'Обведи черту, которая движется'
-            : 'Не та черта, попробуй ещё раз';
+            : 'Не та черта. Нажми на поле, и нужная покажется';
+      case StrokeVerdict.hinted:
+        return exercise.showsOutline
+            ? 'Обведи черту, которая движется'
+            : 'Ещё одно нажатие покажет весь иероглиф';
       case StrokeVerdict.accepted:
         return '';
       case null:
