@@ -134,6 +134,17 @@ void main() {
       }
     });
 
+    test('HSK $level: фразы для чтения вслух не длиннее одного дыхания', () {
+      final exercises = storage.controller.practice.speaking(level);
+      final sizes = [
+        for (final exercise in exercises) exercise.phrase.signs.length,
+      ];
+      expect(sizes, hasLength(8));
+      expect(sizes.first, greaterThanOrEqualTo(3));
+      expect(sizes.last, lessThanOrEqualTo(14));
+      expect(sizes, List.of(sizes)..sort());
+    });
+
     test('HSK $level: в пропуск подходит одно слово из четырёх', () {
       final gaps = storage.controller.practice.gaps(level);
       expect(gaps, hasLength(8));

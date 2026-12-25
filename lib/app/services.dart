@@ -58,7 +58,7 @@ class PronunciationAttempt {
 abstract interface class PronunciationCoach {
   ValueListenable<double> get loudness;
 
-  Future<bool> start({required VoidCallback onSilence});
+  Future<bool> start({required int syllables, required VoidCallback onSilence});
 
   Future<PronunciationAttempt> finish(List<Syllable> expected);
 

@@ -16,10 +16,31 @@ void main() {
     expect(split('nǐhǎo'), ['n|i|3', 'h|ao|3']);
     expect(split('piàoliang'), ['p|iao|4', 'l|iang|5']);
     expect(split("nǚ'ér"), ['n|ü|3', '|er|2']);
-    expect(split('fāngàn', count: 2), ['f|ang|1', '|an|4']);
     expect(split("fāng'àn"), ['f|ang|1', '|an|4']);
+    expect(split('fāngàn', count: 2), ['f|an|1', 'g|an|4']);
     expect(split('yīdiǎnr'), ['y|i|1', 'd|ian|3']);
     expect(split('shēngrì'), ['sh|eng|1', 'r|i|4']);
+  });
+
+  test('согласная внутри слова начинает следующий слог', () {
+    expect(split('kěnéng', count: 2), ['k|e|3', 'n|eng|2']);
+    expect(split('qùnián', count: 2), ['q|u|4', 'n|ian|2']);
+    expect(split('fànguǎn'), ['f|an|4', 'g|uan|3']);
+    expect(split('gèrén'), ['g|e|4', 'r|en|2']);
+    expect(split('qǐé', count: 2), ['q|i|3', '|e|2']);
+    expect(split('sānxīnèryì', count: 4), [
+      's|an|1',
+      'x|in|1',
+      '|er|4',
+      'y|i|4',
+    ]);
+  });
+
+  test('儿 на конце слова остаётся в том же слоге', () {
+    expect(split('nánháir', count: 3), ['n|an|2', 'h|ai|2']);
+    expect(split('bùyíhuìr', count: 4), ['b|u|4', 'y|i|2', 'h|ui|4']);
+    expect(split('yǒukòngr', count: 3), ['y|ou|3', 'k|ong|4']);
+    expect(split("nǚ'ér", count: 2), ['n|ü|3', '|er|2']);
   });
 
   test('слоги собираются обратно в тот же пиньинь', () {

@@ -75,9 +75,11 @@ Future<TestStorage> openStage(
   WidgetTester tester,
   AppTheme theme, {
   int days = 9,
+  Size size = windowSize,
+  PronunciationCoach? coach,
 }) async {
   debugDisableShadows = false;
-  tester.view.physicalSize = windowSize * windowRatio;
+  tester.view.physicalSize = size * windowRatio;
   tester.view.devicePixelRatio = windowRatio;
   addTearDown(tester.view.reset);
   late TestStorage storage;
@@ -100,7 +102,11 @@ Future<TestStorage> openStage(
       child: ShilaoApp(
         app: OpenedApp(
           controller: storage.controller,
-          services: AppServices(speaker: SilentSpeaker(), files: MemoryFiles()),
+          services: AppServices(
+            speaker: SilentSpeaker(),
+            files: MemoryFiles(),
+            coach: coach,
+          ),
         ),
       ),
     ),

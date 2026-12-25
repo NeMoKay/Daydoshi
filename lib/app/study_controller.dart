@@ -335,6 +335,7 @@ class StudyController extends ChangeNotifier {
       phrases: _practice.of(PracticeKind.phrase).passed,
       gaps: _practice.of(PracticeKind.gap).passed,
       hearings: _practice.of(PracticeKind.hearing).passed,
+      speeches: _practice.of(PracticeKind.speaking).passed,
       exams: _practice.of(PracticeKind.exam).passed,
       bestExam: bestExam(),
       surprises: _practice.of(PracticeKind.surprise).answers,

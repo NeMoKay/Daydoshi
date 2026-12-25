@@ -64,7 +64,7 @@ class ScriptedCoach implements PronunciationCoach {
   ScriptedCoach({this.allowed = true, this.hear});
 
   final bool allowed;
-  final List<Syllable>? Function(List<Syllable> expected)? hear;
+  final List<Syllable?>? Function(List<Syllable> expected)? hear;
   final ValueNotifier<double> _loudness = ValueNotifier(0);
 
   @override
@@ -73,7 +73,10 @@ class ScriptedCoach implements PronunciationCoach {
   }
 
   @override
-  Future<bool> start({required VoidCallback onSilence}) async {
+  Future<bool> start({
+    required int syllables,
+    required VoidCallback onSilence,
+  }) async {
     return allowed;
   }
 

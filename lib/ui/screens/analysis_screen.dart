@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/services.dart';
 import '../../domain/analysis/sentence.dart';
 import '../../domain/analysis/study_prompts.dart';
+import '../../domain/spoken_phrase.dart';
 import '../copy_text.dart';
 import '../services_scope.dart';
+import '../speaking/phrase_dialog.dart';
 import '../study_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
@@ -207,10 +209,23 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     }
   }
 
+  void _sayAloud(Sentence sentence, SpokenPhrase phrase) {
+    showPhraseDialog(
+      context,
+      phrase: phrase,
+      translation: sentence.translation,
+      topic: sentence.chinese,
+      asset: sentence.audio,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final selected = _selected;
+    final phrase = selected == null
+        ? null
+        : SpokenPhrase.read(selected.chinese, selected.pinyin);
     final close = widget.onClose;
     return Center(
       child: ConstrainedBox(
@@ -234,6 +249,19 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                   ],
                   Text('Разбор', style: AppText.display(context, size: 32)),
                   const Spacer(),
+                  if (phrase != null && phrase.isComfortable) ...[
+                    PillButton(
+                      label: 'Сказать вслух',
+                      icon: AppIcons.microphone,
+                      color: palette.surface,
+                      foreground: palette.text,
+                      compact: true,
+                      onPressed: () {
+                        _sayAloud(selected!, phrase);
+                      },
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   PillButton(
                     label: 'Запрос для нейросети',
                     icon: AppIcons.copy,

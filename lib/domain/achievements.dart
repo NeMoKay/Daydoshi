@@ -14,6 +14,7 @@ class StudyFacts {
     this.phrases = 0,
     this.gaps = 0,
     this.hearings = 0,
+    this.speeches = 0,
     this.exams = 0,
     this.bestExam = 0,
     this.surprises = 0,
@@ -35,6 +36,7 @@ class StudyFacts {
   final int phrases;
   final int gaps;
   final int hearings;
+  final int speeches;
   final int exams;
   final int bestExam;
   final int surprises;
@@ -349,6 +351,17 @@ class Achievement {
       goal: 50,
       count: (facts) {
         return facts.hearings;
+      },
+    ),
+    Achievement(
+      code: 'speeches-50',
+      sign: '口才',
+      title: 'Красноречие',
+      description: 'Произнеси 50 фраз с хорошей оценкой',
+      group: AchievementGroup.skills,
+      goal: 50,
+      count: (facts) {
+        return facts.speeches;
       },
     ),
     Achievement(

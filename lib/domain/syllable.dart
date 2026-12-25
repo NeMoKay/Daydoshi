@@ -109,20 +109,22 @@ class Syllable {
         breaks.add(plain.length);
       }
     }
-    final parser = _SyllableParser(plain.toString(), tones, breaks);
-    if (count != null) {
-      final exact = parser.parse(count);
-      if (exact != null) {
-        return exact;
+    return _SyllableParser(plain.toString(), tones, breaks).parse(count);
+  }
+
+  static Syllable fromPhones(String initial, String markedFinale) {
+    var tone = neutralTone;
+    final finale = StringBuffer();
+    for (final sign in markedFinale.split('')) {
+      final found = _toneOf(sign);
+      if (found == null) {
+        finale.write(sign);
+        continue;
       }
+      tone = found;
+      finale.write(_vowels[_marked[found]!.indexOf(sign)]);
     }
-    for (var length = 1; length <= plain.length; length += 1) {
-      final result = parser.parse(length);
-      if (result != null) {
-        return result;
-      }
-    }
-    return const [];
+    return Syllable(initial: initial, finale: finale.toString(), tone: tone);
   }
 
   static int? _toneOf(String sign) {
@@ -173,17 +175,46 @@ class Syllable {
 class _SyllableParser {
   const _SyllableParser(this.text, this.tones, this.breaks);
 
+  static const String _neverFirst = 'iuü';
+  static const List<String> _hums = ['n', 'ng', 'm'];
+
   final String text;
   final Map<int, int> tones;
   final Set<int> breaks;
 
-  List<Syllable>? parse(int count) {
-    return _parseFrom(0, count);
+  List<Syllable> parse(int? count) {
+    for (final needsBreaks in [true, false]) {
+      for (var erhuas = 0; erhuas < (count ?? 0); erhuas += 1) {
+        final exact = _parseFrom(
+          0,
+          count: count! - erhuas,
+          erhuas: erhuas,
+          needsBreaks: needsBreaks,
+        );
+        if (exact != null) {
+          return exact;
+        }
+      }
+    }
+    for (final needsBreaks in [true, false]) {
+      for (var length = 1; length <= text.length; length += 1) {
+        final result = _parseFrom(0, count: length, needsBreaks: needsBreaks);
+        if (result != null) {
+          return result;
+        }
+      }
+    }
+    return const [];
   }
 
-  List<Syllable>? _parseFrom(int start, int count) {
+  List<Syllable>? _parseFrom(
+    int start, {
+    required int count,
+    required bool needsBreaks,
+    int? erhuas,
+  }) {
     if (start == text.length) {
-      return count == 0 ? const [] : null;
+      return count == 0 && (erhuas ?? 0) == 0 ? const [] : null;
     }
     if (count == 0) {
       return null;
@@ -196,18 +227,22 @@ class _SyllableParser {
     final longest = match.group(2)!;
     for (var size = longest.length; size > 0; size -= 1) {
       final finale = longest.substring(0, size);
-      final shape = Syllable._shape.firstMatch('$initial$finale');
-      if (shape == null || shape.group(0) != '$initial$finale') {
+      final end = start + initial.length + size;
+      if (!_fits(initial, finale, start, end, needsBreaks)) {
         continue;
       }
-      final end = start + initial.length + size;
-      for (final withR in _erhuaOptions(finale, end)) {
-        final stop = withR ? end + 1 : end;
-        final syllable = _build(initial, finale, start, stop, withR);
+      for (final erhua in _erhuaOptions(finale, end, erhuas)) {
+        final stop = erhua ? end + 1 : end;
+        final syllable = _build(initial, finale, start, stop, erhua);
         if (syllable == null) {
           continue;
         }
-        final rest = _parseFrom(stop, count - 1);
+        final rest = _parseFrom(
+          stop,
+          count: count - 1,
+          needsBreaks: needsBreaks,
+          erhuas: erhuas == null || !erhua ? erhuas : erhuas - 1,
+        );
         if (rest != null) {
           return [syllable, ...rest];
         }
@@ -216,9 +251,33 @@ class _SyllableParser {
     return null;
   }
 
-  List<bool> _erhuaOptions(String finale, int end) {
+  bool _fits(
+    String initial,
+    String finale,
+    int start,
+    int end,
+    bool needsBreaks,
+  ) {
+    final shape = Syllable._shape.firstMatch('$initial$finale');
+    if (shape == null || shape.group(0) != '$initial$finale') {
+      return false;
+    }
+    if (initial.isNotEmpty) {
+      return finale != 'er';
+    }
+    if (_neverFirst.contains(finale[0])) {
+      return false;
+    }
+    final opens = start == 0 || breaks.contains(start);
+    if (_hums.contains(finale)) {
+      return opens && (end == text.length || breaks.contains(end));
+    }
+    return opens || !needsBreaks;
+  }
+
+  List<bool> _erhuaOptions(String finale, int end, int? erhuas) {
     final hasR = finale != 'er' && end < text.length && text[end] == 'r';
-    if (!hasR) {
+    if (!hasR || erhuas == 0) {
       return const [false];
     }
     return const [false, true];

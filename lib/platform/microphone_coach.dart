@@ -21,8 +21,11 @@ class MicrophoneCoach implements PronunciationCoach {
   static const String _modelAssets = 'assets/speech';
   static const double _speechLevel = 0.02;
   static const double _targetPeak = 0.6;
-  static const Duration _silenceAfterSpeech = Duration(milliseconds: 900);
-  static const Duration _longestRecording = Duration(seconds: 6);
+  static const int _longestWord = 4;
+  static const Duration _pauseAfterWord = Duration(milliseconds: 900);
+  static const Duration _pauseAfterPhrase = Duration(milliseconds: 1500);
+  static const Duration _wordTime = Duration(seconds: 6);
+  static const Duration _syllableTime = Duration(milliseconds: 800);
 
   final Directory folder;
   final AssetBundle assets;
@@ -41,7 +44,10 @@ class MicrophoneCoach implements PronunciationCoach {
   }
 
   @override
-  Future<bool> start({required VoidCallback onSilence}) async {
+  Future<bool> start({
+    required int syllables,
+    required VoidCallback onSilence,
+  }) async {
     await cancel();
     if (!await _recorder.hasPermission()) {
       return false;
@@ -55,10 +61,11 @@ class MicrophoneCoach implements PronunciationCoach {
         numChannels: 1,
       ),
     );
+    final extra = max(0, syllables - _longestWord);
     final silence = _SilenceWatch(
       speechLevel: _speechLevel,
-      pause: _silenceAfterSpeech,
-      limit: _longestRecording,
+      pause: extra > 0 ? _pauseAfterPhrase : _pauseAfterWord,
+      limit: _wordTime + _syllableTime * extra,
       onSilence: onSilence,
     );
     _subscription = stream.listen(
@@ -110,7 +117,7 @@ class MicrophoneCoach implements PronunciationCoach {
     _loudness.value = 0;
   }
 
-  Future<List<Syllable>?> _hear(
+  Future<List<Syllable?>?> _hear(
     Float32List samples,
     List<Syllable> expected,
   ) async {

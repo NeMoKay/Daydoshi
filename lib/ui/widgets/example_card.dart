@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
+import '../../domain/spoken_phrase.dart';
 import '../../domain/word.dart';
 import '../../domain/word_example.dart';
+import '../speaking/phrase_dialog.dart';
 import '../study_scope.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
 import 'copy_button.dart';
+import 'pressable.dart';
 import 'sound_button.dart';
 
 class ExampleMask {
@@ -113,9 +117,44 @@ class _ExampleCardState extends State<ExampleCard> {
             const SizedBox(width: 12),
             CopyButton(text: example.chinese),
             const SizedBox(width: 8),
+            if (!mask.hidesSomething) SpeakButton(example: example),
             SoundButton.round(asset: SpeechAssets.example(example), size: 38),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class SpeakButton extends StatelessWidget {
+  const SpeakButton({super.key, required this.example});
+
+  final WordExample example;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final phrase = SpokenPhrase.read(example.chinese, example.pinyin);
+    if (phrase == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: RoundIconButton(
+        icon: AppIcons.microphone,
+        tooltip: 'Сказать фразу',
+        size: 38,
+        color: palette.surfaceMuted,
+        foreground: palette.text,
+        onPressed: () {
+          showPhraseDialog(
+            context,
+            phrase: phrase,
+            translation: example.translation,
+            topic: '${example.wordId}',
+            asset: SpeechAssets.example(example),
+          );
+        },
       ),
     );
   }

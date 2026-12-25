@@ -37,13 +37,25 @@ void main() {
     final heard = await Isolate.run(() {
       return SpeechListener(modelFolder: modelFolder).hear(voice, expected);
     });
-    expect(heard?.map((syllable) => syllable.text).toList(), ['lǎo', 'shī']);
+    expect(heard?.map((syllable) => syllable?.text).toList(), ['lǎo', 'shī']);
 
     final wrong = Syllable.split('lǎoshì', count: 2);
     final corrected = await Isolate.run(() {
       return SpeechListener(modelFolder: modelFolder).hear(voice, wrong);
     });
-    expect(corrected?.last.tone, 1);
+    expect(corrected?.last?.tone, 1);
+
+    final phrase = Syllable.split('lǎoshī nǐ hǎo ma', count: 5);
+    final part = await Isolate.run(() {
+      return SpeechListener(modelFolder: modelFolder).hear(voice, phrase);
+    });
+    expect(part?.map((syllable) => syllable?.text).toList(), [
+      'lǎo',
+      'shī',
+      null,
+      null,
+      null,
+    ]);
     await folder.delete(recursive: true);
   });
   testWidgets('вставленный текст переводится внутри собранной программы', (

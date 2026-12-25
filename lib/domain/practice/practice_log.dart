@@ -1,6 +1,6 @@
 import '../calendar_day.dart';
 
-enum PracticeKind { tonePair, phrase, gap, hearing, exam, surprise }
+enum PracticeKind { tonePair, phrase, gap, hearing, speaking, exam, surprise }
 
 class PracticeAnswer {
   const PracticeAnswer({

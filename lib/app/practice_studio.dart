@@ -6,6 +6,7 @@ import '../domain/practice/gap_exercise.dart';
 import '../domain/practice/mock_exam.dart';
 import '../domain/practice/phrase_exercise.dart';
 import '../domain/practice/practice_log.dart';
+import '../domain/practice/speaking_exercise.dart';
 import '../domain/practice/tone_pairs.dart';
 import '../domain/word.dart';
 import '../domain/word_example.dart';
@@ -106,6 +107,25 @@ class PracticeStudio {
       );
     }
     return chosen;
+  }
+
+  List<SpeakingExercise> speaking(int level) {
+    final exercises = <SpeakingExercise>[];
+    for (final word in _mixed(wordsUpTo(level), PracticeKind.speaking)) {
+      final exercise = word.hasExample
+          ? SpeakingExercise.of(_exampleOf(word))
+          : null;
+      if (exercise != null) {
+        exercises.add(exercise);
+      }
+      if (exercises.length == lessonSize) {
+        break;
+      }
+    }
+    exercises.sort((left, right) {
+      return left.phrase.signs.length.compareTo(right.phrase.signs.length);
+    });
+    return exercises;
   }
 
   List<GapExercise> gaps(int level) {

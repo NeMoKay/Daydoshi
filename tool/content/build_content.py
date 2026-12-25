@@ -336,6 +336,12 @@ def write_topics(db, topics):
                 )
 
 
+EXAMPLE_PINYIN = {
+    356: "Xuéxiào hòumiàn yǒu yí gè fànguǎn.",
+    821: "Qǐng bāng wǒ sǎo yíxià fángjiān.",
+}
+
+
 def write_words(db, words, translations, examples):
     for word in words:
         hanzi, gloss = translations[word["no"]]
@@ -351,7 +357,7 @@ def write_words(db, words, translations, examples):
                 word["level"],
                 gloss,
                 word["example_zh"],
-                word["example_pinyin"],
+                EXAMPLE_PINYIN.get(word["no"], word["example_pinyin"]),
                 examples[word["no"]],
             ),
         )

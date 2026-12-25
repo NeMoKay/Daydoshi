@@ -5,6 +5,7 @@ import '../../domain/practice/practice_log.dart';
 import '../practice/exam_screen.dart';
 import '../practice/gap_screen.dart';
 import '../practice/phrase_screen.dart';
+import '../practice/speaking_screen.dart';
 import '../practice/tone_pair_map.dart';
 import '../practice/tone_pairs_screen.dart';
 import '../plural.dart';
@@ -105,6 +106,16 @@ class _PracticeScreenState extends State<PracticeScreen> {
         note: _score(log.of(PracticeKind.hearing)),
         onPressed: () {
           openPhrases(context, level: level, byEar: true);
+        },
+      ),
+      _TrainerCard(
+        sign: '说',
+        paper: 3,
+        title: 'Скажи фразу',
+        description: 'Прочитай предложение вслух. Оценку получит каждый слог.',
+        note: _score(log.of(PracticeKind.speaking)),
+        onPressed: () {
+          openSpeaking(context, level: level);
         },
       ),
       _TrainerCard(

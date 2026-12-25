@@ -34,25 +34,48 @@ class SyllableScore {
     'ei|ai',
   };
 
+  static const List<(String, String)> _tones = [
+    ('первый', 'ровный'),
+    ('второй', 'вверх'),
+    ('третий', 'вниз и вверх'),
+    ('четвёртый', 'вниз'),
+    ('нейтральный', 'короткий'),
+  ];
+
   final Syllable expected;
-  final Syllable heard;
+  final Syllable? heard;
+
+  bool get isSkipped {
+    return heard == null;
+  }
 
   int get sound {
+    final heard = this.heard;
+    if (heard == null) {
+      return 0;
+    }
     return _partScore(expected.initial, heard.initial) +
         _partScore(expected.finale, heard.finale);
   }
 
   bool get hasRightTone {
+    final heard = this.heard;
+    if (heard == null) {
+      return false;
+    }
     return expected.tone == heard.tone ||
         expected.dictionaryTone == heard.tone ||
         expected.tone == Syllable.neutralTone;
   }
 
   int get tone {
+    if (isSkipped) {
+      return 0;
+    }
     if (hasRightTone) {
       return 100;
     }
-    final pair = {expected.tone, heard.tone};
+    final pair = {expected.tone, heard?.tone};
     if (pair.containsAll(const [2, 3])) {
       return 50;
     }
@@ -61,6 +84,11 @@ class SyllableScore {
 
   int get total {
     return ((sound * 3 + tone * 2) / 5).round();
+  }
+
+  bool get isExact {
+    final heard = this.heard;
+    return heard != null && hasRightTone && expected.sameSound(heard);
   }
 
   static int _partScore(String expected, String heard) {
@@ -75,34 +103,52 @@ class SyllableScore {
   }
 
   String? get advice {
-    if (expected.initial != heard.initial) {
-      return '${expected.text}: начало звучит как «${heard.initial}», '
-          'а нужно «${expected.initial}».';
+    final remarks = _remarks;
+    if (remarks.isEmpty) {
+      return null;
     }
-    if (expected.finale != heard.finale) {
-      return '${expected.text}: окончание звучит как «${heard.finale}», '
-          'а нужно «${expected.finale}».';
-    }
-    if (!hasRightTone) {
-      return '${expected.text}: слышен ${toneName(heard.tone)}, '
-          'а нужен ${toneName(expected.tone)}.';
-    }
-    return null;
+    return '${expected.text}: ${remarks.join('; ')}.';
   }
 
-  static String toneName(int tone) {
-    switch (tone) {
-      case 1:
-        return 'первый тон (ровный)';
-      case 2:
-        return 'второй тон (вверх)';
-      case 3:
-        return 'третий тон (вниз и вверх)';
-      case 4:
-        return 'четвёртый тон (вниз)';
-      default:
-        return 'нейтральный тон (короткий)';
+  List<String> get _remarks {
+    final heard = this.heard;
+    if (heard == null) {
+      return const ['слог пропущен'];
     }
+    return [
+      ?_aboutSound(heard),
+      if (!hasRightTone)
+        'слышен ${_heardTone(heard.tone)}, '
+            'а нужен ${_neededTone(expected.tone)}',
+    ];
+  }
+
+  String? _aboutSound(Syllable heard) {
+    final sameStart = expected.initial == heard.initial;
+    final sameEnd = expected.finale == heard.finale;
+    if (sameStart && sameEnd) {
+      return null;
+    }
+    if (sameStart) {
+      return 'окончание звучит как «${heard.finale}», '
+          'а нужно «${expected.finale}»';
+    }
+    final hasStarts = expected.initial.isNotEmpty && heard.initial.isNotEmpty;
+    if (sameEnd && hasStarts) {
+      return 'начало звучит как «${heard.initial}», '
+          'а нужно «${expected.initial}»';
+    }
+    return 'звучит как «${heard.plain}», а нужно «${expected.plain}»';
+  }
+
+  static String _heardTone(int tone) {
+    final (name, shape) = _tones[tone - 1];
+    return '$name тон ($shape)';
+  }
+
+  static String _neededTone(int tone) {
+    final (name, shape) = _tones[tone - 1];
+    return '$name ($shape)';
   }
 }
 
@@ -137,6 +183,18 @@ class PronunciationReport {
 
   List<String> get advice {
     return [for (final score in syllables) ?score.advice];
+  }
+
+  List<int> worst(int count) {
+    final wrong = [
+      for (var index = 0; index < syllables.length; index += 1)
+        if (!syllables[index].isExact) index,
+    ];
+    wrong.sort((left, right) {
+      final byScore = syllables[left].total.compareTo(syllables[right].total);
+      return byScore == 0 ? left.compareTo(right) : byScore;
+    });
+    return wrong.take(count).toList()..sort();
   }
 
   int _average(int Function(SyllableScore score) value) {
