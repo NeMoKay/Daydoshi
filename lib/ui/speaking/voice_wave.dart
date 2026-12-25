@@ -11,13 +11,14 @@ class VoiceWave extends StatefulWidget {
     required this.loudness,
     required this.active,
     required this.child,
+    this.height = 96,
   });
 
   static const double width = 420;
-  static const double height = 96;
 
   final ValueListenable<double> loudness;
   final bool active;
+  final double height;
   final Widget child;
 
   @override
@@ -76,7 +77,7 @@ class _VoiceWaveState extends State<VoiceWave> {
         ),
         child: SizedBox(
           width: VoiceWave.width,
-          height: VoiceWave.height,
+          height: widget.height,
           child: Center(child: widget.child),
         ),
       ),

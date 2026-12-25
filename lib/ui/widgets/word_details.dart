@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/services.dart';
 import '../../domain/progress_book.dart';
+import '../../domain/spoken_phrase.dart';
 import '../../domain/word.dart';
 import '../lesson/meaning_card.dart';
+import '../speaking/phrase_dialog.dart';
 import '../study_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme_data.dart';
@@ -80,6 +83,7 @@ class WordButtons extends StatelessWidget {
     final controller = StudyScope.of(context);
     final status = controller.statusOf(word);
     final characters = controller.strokesOf(word);
+    final spoken = SpokenPhrase.read(word.hanzi, word.pinyin);
     return Wrap(
       spacing: 10,
       runSpacing: 10,
@@ -103,6 +107,24 @@ class WordButtons extends StatelessWidget {
             compact: true,
             onPressed: () {
               showWritingPractice(context, characters);
+            },
+          ),
+        if (spoken != null)
+          PillButton(
+            label: 'Сказать',
+            icon: AppIcons.microphone,
+            color: palette.surfaceMuted,
+            foreground: palette.text,
+            compact: true,
+            onPressed: () {
+              showPhraseDialog(
+                context,
+                phrase: spoken,
+                translation: word.gloss,
+                title: 'Скажи слово',
+                invitation: 'Сказать слово',
+                asset: SpeechAssets.word(word),
+              );
             },
           ),
         if (status == WordStatus.known)

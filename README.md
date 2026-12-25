@@ -14,7 +14,7 @@
 - Озвучка всех слов и примеров, 3203 слова читают люди. Скорость можно снизить в настройках.
 - Вкладка «практика»: пары тонов на слух, сборка фразы из слов, диктант, пропущенное слово, трудные слова и пробный экзамен на 25 вопросов для каждого уровня.
 - Разбор иероглифа на карточке слова: из каких частей он состоит, какая несёт смысл, какая подсказывает чтение и где ещё встречается.
-- Проверка произношения через микрофон: отдельно звук и отдельно тон каждого слога, с рисунком нужного и услышанного тона.
+- Проверка произношения через микрофон: отдельно звук и отдельно тон каждого слога, с рисунком нужного и услышанного тона. В любой карточке урока и в окне слова она по желанию: кнопка с микрофоном или клавиша V.
 - То же для целых предложений: «Скажи фразу» на вкладке практики, микрофон у каждого примера, «Сказать вслух» у любого вставленного текста. Пропущенные слоги тоже видны.
 - Свои списки: из поиска, вставкой текста или из файла. Понимает карточки из Anki, Quizlet, Pleco и столбцы из таблиц, пиньинь с цифрами (`ni3 hao3`) и традиционные иероглифы.
 - Истории со словами любого списка. Кнопка «Новая история» каждый раз собирает другой текст: всего их 2262, все с озвучкой. Перевод, пиньинь и пробелы между словами включаются отдельно, а плеер помнит, на каком предложении его остановили.
@@ -79,7 +79,7 @@ python3 -m http.server 8123 --bind 127.0.0.1 --directory build/web
 Снимки экранов в двух темах сохраняются в `build/screenshots`:
 
 ```bash
-flutter test tool/screenshots/screens_test.dart tool/screenshots/practice_test.dart tool/screenshots/progress_test.dart tool/screenshots/pages_test.dart tool/screenshots/drawing_test.dart tool/screenshots/signs_test.dart tool/screenshots/speaking_mint_test.dart tool/screenshots/speaking_daydoshi_test.dart tool/screenshots/import_test.dart tool/screenshots/story_test.dart
+flutter test tool/screenshots/screens_test.dart tool/screenshots/practice_test.dart tool/screenshots/progress_test.dart tool/screenshots/pages_test.dart tool/screenshots/drawing_test.dart tool/screenshots/signs_test.dart tool/screenshots/speaking_mint_test.dart tool/screenshots/speaking_daydoshi_test.dart tool/screenshots/voice_test.dart tool/screenshots/import_test.dart tool/screenshots/story_test.dart
 ```
 
 | Папка | Что внутри |

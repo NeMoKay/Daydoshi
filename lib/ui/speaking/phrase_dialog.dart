@@ -19,7 +19,9 @@ Future<void> showPhraseDialog(
   BuildContext context, {
   required SpokenPhrase phrase,
   required String translation,
-  required String topic,
+  String title = 'Скажи фразу',
+  String invitation = 'Сказать фразу',
+  String? topic,
   String? asset,
 }) {
   return showDialog<void>(
@@ -28,6 +30,8 @@ Future<void> showPhraseDialog(
       return _PhraseDialog(
         phrase: phrase,
         translation: translation,
+        title: title,
+        invitation: invitation,
         topic: topic,
         asset: asset,
       );
@@ -39,13 +43,17 @@ class _PhraseDialog extends StatefulWidget {
   const _PhraseDialog({
     required this.phrase,
     required this.translation,
+    required this.title,
+    required this.invitation,
     required this.topic,
     required this.asset,
   });
 
   final SpokenPhrase phrase;
   final String translation;
-  final String topic;
+  final String title;
+  final String invitation;
+  final String? topic;
   final String? asset;
 
   @override
@@ -89,13 +97,13 @@ class _PhraseDialogState extends State<_PhraseDialog> {
   }
 
   void _remember({required bool passed}) {
-    if (!passed || _passed) {
+    final topic = widget.topic;
+    if (!passed || _passed || topic == null) {
       return;
     }
     _passed = true;
-    StudyScope.of(
-      context,
-    ).recordPractice(PracticeKind.speaking, topic: widget.topic, passed: true);
+    StudyScope.of(context)
+        .recordPractice(PracticeKind.speaking, topic: topic, passed: true);
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
@@ -139,7 +147,7 @@ class _PhraseDialogState extends State<_PhraseDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Скажи фразу',
+                        widget.title,
                         style: AppText.title(context).copyWith(fontSize: 20),
                       ),
                     ),
@@ -161,6 +169,7 @@ class _PhraseDialogState extends State<_PhraseDialog> {
                   translation: widget.translation,
                   asset: widget.asset,
                   check: _check,
+                  invitation: widget.invitation,
                   background: palette.surface,
                 ),
               ),

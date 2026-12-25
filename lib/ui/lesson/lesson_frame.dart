@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/study_session.dart';
 import '../scene/lesson_sea.dart';
+import '../speaking/voice_check.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme_data.dart';
@@ -330,7 +331,13 @@ class LessonActions extends StatelessWidget {
     required this.onAnswer,
     required this.onExamples,
     required this.onHint,
+    this.voice,
+    this.speaks = false,
+    this.onVoice,
   });
+
+  static const double _wideSide = 98;
+  static const double _narrowSide = 74;
 
   final bool? verdict;
   final bool? suggestion;
@@ -339,11 +346,15 @@ class LessonActions extends StatelessWidget {
   final void Function(bool passed) onAnswer;
   final VoidCallback? onExamples;
   final VoidCallback onHint;
+  final VoiceCheck? voice;
+  final bool speaks;
+  final VoidCallback? onVoice;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final busy = verdict != null;
+    final voice = this.voice;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -371,28 +382,35 @@ class LessonActions extends StatelessWidget {
             },
           ),
         ),
-        _Fading(
-          visible: !busy && onExamples != null,
-          child: Tooltip(
-            message: showsExamples ? 'Вернуться к слову (E)' : 'Примеры (E)',
-            excludeFromSemantics: true,
-            child: Pressable(
-              semanticLabel: 'Примеры',
-              color: showsExamples ? palette.strong : palette.surface,
-              radius: 24,
-              depth: PaperDepth.low,
-              onPressed: onExamples,
-              child: SizedBox(
-                width: 98,
-                height: 48,
-                child: Icon(
-                  AppIcons.bookOpen,
-                  size: 24,
-                  color: showsExamples ? palette.onStrong : palette.text,
-                ),
+        Row(
+          children: [
+            _Fading(
+              visible: !busy && onExamples != null,
+              child: _SideButton(
+                icon: AppIcons.bookOpen,
+                label: 'Примеры',
+                tooltip: showsExamples
+                    ? 'Вернуться к слову (E)'
+                    : 'Примеры (E)',
+                width: voice == null ? _wideSide : _narrowSide,
+                color: showsExamples ? palette.strong : palette.surface,
+                foreground: showsExamples ? palette.onStrong : palette.text,
+                onPressed: onExamples,
               ),
             ),
-          ),
+            if (voice != null) ...[
+              const SizedBox(width: 8),
+              _Fading(
+                visible: !busy && !showsExamples && onVoice != null,
+                child: _VoiceSideButton(
+                  voice: voice,
+                  opened: speaks,
+                  width: _narrowSide,
+                  onPressed: onVoice,
+                ),
+              ),
+            ],
+          ],
         ),
         _Fading(
           visible: verdict != false && !showsExamples,
@@ -419,6 +437,101 @@ class LessonActions extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SideButton extends StatelessWidget {
+  const _SideButton({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.width,
+    required this.color,
+    required this.foreground,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final double width;
+  final Color color;
+  final Color foreground;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Pressable(
+        semanticLabel: label,
+        color: color,
+        radius: 24,
+        depth: PaperDepth.low,
+        onPressed: onPressed,
+        child: SizedBox(
+          width: width,
+          height: 48,
+          child: Icon(icon, size: 24, color: foreground),
+        ),
+      ),
+    );
+  }
+}
+
+class _VoiceSideButton extends StatelessWidget {
+  const _VoiceSideButton({
+    required this.voice,
+    required this.opened,
+    required this.width,
+    required this.onPressed,
+  });
+
+  final VoiceCheck voice;
+  final bool opened;
+  final double width;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, child) {
+        if (voice.phase == VoicePhase.listening) {
+          return _button(
+            icon: AppIcons.stopFill,
+            tooltip: 'Закончить запись (V)',
+            color: palette.accent,
+            foreground: palette.onAccent,
+          );
+        }
+        return _button(
+          icon: AppIcons.microphone,
+          tooltip: opened ? 'Вернуться к слову (V)' : 'Сказать вслух (V)',
+          color: opened ? palette.strong : palette.surface,
+          foreground: opened ? palette.onStrong : palette.text,
+        );
+      },
+    );
+  }
+
+  Widget _button({
+    required IconData icon,
+    required String tooltip,
+    required Color color,
+    required Color foreground,
+  }) {
+    return _SideButton(
+      icon: icon,
+      label: 'Сказать вслух',
+      tooltip: tooltip,
+      width: width,
+      color: color,
+      foreground: foreground,
+      onPressed: onPressed,
     );
   }
 }

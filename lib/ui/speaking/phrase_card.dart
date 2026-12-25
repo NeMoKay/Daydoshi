@@ -21,6 +21,7 @@ class PhraseCard extends StatelessWidget {
     required this.translation,
     required this.asset,
     required this.check,
+    this.invitation = 'Сказать фразу',
     this.background,
   });
 
@@ -31,6 +32,7 @@ class PhraseCard extends StatelessWidget {
   final String translation;
   final String? asset;
   final VoiceCheck? check;
+  final String invitation;
   final Color? background;
 
   @override
@@ -78,7 +80,7 @@ class PhraseCard extends StatelessWidget {
           footer: MicrophoneButton(
             check: check,
             compact: compact,
-            tooltip: 'Сказать фразу',
+            tooltip: invitation,
             sampleAsset: asset,
             sampleLabel: 'Образец',
             onPressed: () {
@@ -282,8 +284,6 @@ class PhraseVerdict extends StatelessWidget {
   });
 
   static const double _widest = 460;
-  static const double _scoresWidth = 178;
-  static const double _compactScoresWidth = 236;
 
   final SpokenPhrase phrase;
   final PronunciationReport report;
@@ -310,7 +310,7 @@ class PhraseVerdict extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: compact ? _compactScoresWidth : _scoresWidth,
+          width: ScoreSummary.widthBeside(compact: compact),
           child: ScoreSummary(
             report: report,
             stacked: !compact,

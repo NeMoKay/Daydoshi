@@ -81,6 +81,13 @@ class MemoryFiles implements FileExchange {
   }
 }
 
+class BrokenCoach extends ScriptedCoach {
+  @override
+  Future<PronunciationAttempt> finish(List<Syllable> expected) async {
+    throw ArgumentError('библиотека не нашлась');
+  }
+}
+
 class ScriptedCoach implements PronunciationCoach {
   ScriptedCoach({this.allowed = true, this.hear});
 

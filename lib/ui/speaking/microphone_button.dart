@@ -22,6 +22,8 @@ class MicrophoneButton extends StatelessWidget {
 
   static const double _size = 72;
   static const double _compactSize = 60;
+  static const double _waveHeight = 96;
+  static const double _compactWaveHeight = 74;
   static const double _sideWidth = 220;
 
   final VoiceCheck check;
@@ -51,6 +53,7 @@ class MicrophoneButton extends StatelessWidget {
         VoiceWave(
           loudness: check.coach.loudness,
           active: listening,
+          height: compact ? _compactWaveHeight : _waveHeight,
           child: button,
         ),
         SizedBox(height: compact ? 4 : 8),

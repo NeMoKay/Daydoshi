@@ -21,6 +21,7 @@ import '../lesson/tone_card.dart';
 import '../lesson/writing_card.dart';
 import '../scene/lesson_sea.dart';
 import '../services_scope.dart';
+import '../speaking/voice_check.dart';
 import '../study_scope.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme_data.dart';
@@ -81,11 +82,13 @@ class _TrainingScreenState extends State<TrainingScreen>
   StudyTask? _task;
   WritingExercise? _exercise;
   ToneExercise? _tones;
+  VoiceCheck? _voice;
   Timer? _next;
   List<WordExample> _examples = const [];
   bool _started = false;
   bool _showsExamples = false;
   bool _examplesOpened = false;
+  bool _speaks = false;
   bool? _verdict;
   bool? _suggestion;
   int _stage = 0;
@@ -103,6 +106,7 @@ class _TrainingScreenState extends State<TrainingScreen>
   @override
   void dispose() {
     _next?.cancel();
+    _voice?.dispose();
     _flight.dispose();
     super.dispose();
   }
@@ -116,6 +120,9 @@ class _TrainingScreenState extends State<TrainingScreen>
     _suggestion = null;
     _showsExamples = false;
     _examplesOpened = false;
+    _speaks = task?.mode == StudyMode.pronunciation;
+    _voice?.dispose();
+    _voice = task == null ? null : _voiceFor(task);
     _flight.value = 0;
     _examples = task == null ? const [] : controller.examplesFor(task.word);
     _exercise = task?.mode == StudyMode.writing
@@ -126,6 +133,70 @@ class _TrainingScreenState extends State<TrainingScreen>
         : null;
     if (_tones != null) {
       _speakWhenShown(task!);
+    }
+  }
+
+  VoiceCheck? _voiceFor(StudyTask task) {
+    final services = ServicesScope.of(context);
+    final coach = services.coach;
+    if (coach == null) {
+      return null;
+    }
+    return VoiceCheck(
+      coach: coach,
+      speaker: services.speaker,
+      invitation: 'Нажми и скажи слово',
+      onHeard: (report) {
+        setState(() {
+          if (task.mode == StudyMode.pronunciation) {
+            _suggestion = report.isGood;
+          } else {
+            _stage = _lastStage;
+          }
+        });
+      },
+    );
+  }
+
+  bool _canSay(StudyTask task) {
+    switch (task.mode) {
+      case StudyMode.meaning:
+      case StudyMode.pronunciation:
+        return true;
+      case StudyMode.tones:
+        return _tones!.isComplete;
+      case StudyMode.writing:
+        return _exercise!.isComplete;
+    }
+  }
+
+  void _say() {
+    final task = _task;
+    final voice = _voice;
+    if (task == null || voice == null || _verdict != null || _showsExamples) {
+      return;
+    }
+    if (!_canSay(task)) {
+      return;
+    }
+    _next?.cancel();
+    final isOptional = task.mode != StudyMode.pronunciation;
+    if (isOptional && _speaks && voice.phase == VoicePhase.ready) {
+      setState(() {
+        _speaks = false;
+      });
+      return;
+    }
+    setState(() {
+      _speaks = true;
+    });
+    voice.toggle(SpeakingCard.expectedOf(task.word));
+  }
+
+  void _stopRecording() {
+    final voice = _voice;
+    if (voice != null && voice.phase != VoicePhase.ready) {
+      voice.reset();
     }
   }
 
@@ -201,6 +272,10 @@ class _TrainingScreenState extends State<TrainingScreen>
       });
       return;
     }
+    if (_speaks && _voice?.phase == VoicePhase.listening) {
+      _say();
+      return;
+    }
     final tones = _tones;
     if (tones != null) {
       _continueTones(tones);
@@ -236,6 +311,7 @@ class _TrainingScreenState extends State<TrainingScreen>
       return;
     }
     _next?.cancel();
+    _stopRecording();
     setState(() {
       _showsExamples = !_showsExamples;
     });
@@ -246,6 +322,7 @@ class _TrainingScreenState extends State<TrainingScreen>
       return;
     }
     _next?.cancel();
+    _stopRecording();
     final controller = StudyScope.of(context);
     setState(() {
       _verdict = passed;
@@ -259,6 +336,7 @@ class _TrainingScreenState extends State<TrainingScreen>
       return;
     }
     _next?.cancel();
+    _stopRecording();
     final controller = StudyScope.of(context);
     setState(() {
       _verdict = true;
@@ -336,6 +414,10 @@ class _TrainingScreenState extends State<TrainingScreen>
       _toggleExamples();
       return KeyEventResult.handled;
     }
+    if (event.physicalKey == PhysicalKeyboardKey.keyV) {
+      _say();
+      return KeyEventResult.handled;
+    }
     if (event.physicalKey == PhysicalKeyboardKey.keyH) {
       _hint();
       return KeyEventResult.handled;
@@ -399,7 +481,7 @@ class _TrainingScreenState extends State<TrainingScreen>
                 child: AnimatedSwitcher(
                   duration: AppMotion.change,
                   child: KeyedSubtree(
-                    key: ValueKey((_step, _showsExamples)),
+                    key: ValueKey((_step, _showsExamples, _speaks)),
                     child: _showsExamples
                         ? _LessonExamples(
                             task: task,
@@ -422,12 +504,23 @@ class _TrainingScreenState extends State<TrainingScreen>
           onAnswer: _answer,
           onExamples: _examples.isEmpty ? null : _toggleExamples,
           onHint: _hint,
+          voice: task.mode == StudyMode.pronunciation ? null : _voice,
+          speaks: _speaks,
+          onVoice: _canSay(task) ? _say : null,
         ),
       ],
     );
   }
 
   Widget _buildCard(StudyTask task) {
+    final voice = _voice;
+    if (_speaks && voice != null) {
+      return SpeakingCard(
+        word: task.word,
+        check: voice,
+        face: _faceWhileSpeaking(task),
+      );
+    }
     switch (task.mode) {
       case StudyMode.meaning:
         return LessonCardText(
@@ -456,7 +549,35 @@ class _TrainingScreenState extends State<TrainingScreen>
           },
         );
       case StudyMode.pronunciation:
-        return _buildSpeaking(task.word);
+        return _withoutMicrophone(_faceWhileSpeaking(task));
+    }
+  }
+
+  Widget _faceWhileSpeaking(StudyTask task) {
+    switch (task.mode) {
+      case StudyMode.meaning:
+        return LessonCardText(
+          word: task.word,
+          showsHanzi: true,
+          showsGloss: _stage >= 1,
+          showsPinyin: _stage >= 2,
+        );
+      case StudyMode.pronunciation:
+        return LessonCardText(
+          word: task.word,
+          glossFirst: true,
+          showsGloss: true,
+          showsHanzi: _stage >= 1,
+          showsPinyin: _stage >= 2,
+        );
+      case StudyMode.tones:
+      case StudyMode.writing:
+        return LessonCardText(
+          word: task.word,
+          showsHanzi: true,
+          showsGloss: true,
+          showsPinyin: true,
+        );
     }
   }
 
@@ -469,38 +590,17 @@ class _TrainingScreenState extends State<TrainingScreen>
         : 'Нажми ещё раз, и появится чтение';
   }
 
-  Widget _buildSpeaking(Word word) {
-    final coach = ServicesScope.of(context).coach;
-    if (coach == null) {
-      return Column(
-        children: [
-          Expanded(
-            child: LessonCardText(
-              word: word,
-              glossFirst: true,
-              showsGloss: true,
-              showsHanzi: _stage >= 1,
-              showsPinyin: _stage >= 2,
-            ),
-          ),
-          Text(
-            'Проверка через микрофон есть в программе, в браузере её нет.',
-            textAlign: TextAlign.center,
-            style: AppText.muted(context),
-          ),
-          const SizedBox(height: 14),
-        ],
-      );
-    }
-    return SpeakingCard(
-      word: word,
-      coach: coach,
-      stage: _stage,
-      onHeard: (good) {
-        setState(() {
-          _suggestion = good;
-        });
-      },
+  Widget _withoutMicrophone(Widget face) {
+    return Column(
+      children: [
+        Expanded(child: face),
+        Text(
+          'Проверка через микрофон есть в программе, в браузере её нет.',
+          textAlign: TextAlign.center,
+          style: AppText.muted(context),
+        ),
+        const SizedBox(height: 14),
+      ],
     );
   }
 }

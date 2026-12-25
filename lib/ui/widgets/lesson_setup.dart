@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/study_event.dart';
 import 'goal_stepper.dart';
 import '../screens/word_list_screen.dart';
+import '../services_scope.dart';
 import '../study_scope.dart';
 import '../theme/paper_depth.dart';
 import 'dialogs.dart';
@@ -85,13 +86,15 @@ class LessonModeSwitches extends StatelessWidget {
 }
 
 Future<void> showLessonHelp(BuildContext context) {
-  const tips = {
+  final tips = {
     'пробел': 'открыть перевод, потом чтение',
     '← или 1': 'не знаю',
     '→ или 2': 'знаю',
     '1–5': 'выбрать тон в задании на тоны',
     'R': 'послушать слово',
     'E': 'открыть примеры',
+    if (ServicesScope.of(context).coach != null)
+      'V': 'сказать слово вслух, если хочется',
     'H': 'подсказка: черта, перевод или памятка по тонам',
     'нажатие': 'на поле для письма: нужная черта, два подряд: весь иероглиф',
     'Esc': 'закончить урок',
@@ -103,7 +106,7 @@ Future<void> showLessonHelp(BuildContext context) {
         title: 'Клавиши в уроке',
         width: 460,
         children: [
-          const TipRows(tips: tips),
+          TipRows(tips: tips),
           DialogButton(
             label: 'Понятно',
             primary: true,

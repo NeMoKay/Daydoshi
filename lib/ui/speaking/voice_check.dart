@@ -98,7 +98,7 @@ class VoiceCheck extends ChangeNotifier {
           'Нет доступа к микрофону. Разреши его в настройках системы.',
         );
       }
-    } on Exception catch (error) {
+    } catch (error) {
       debugPrint('Микрофон не включился: $error');
       if (round == _round) {
         _show(
@@ -131,7 +131,7 @@ class VoiceCheck extends ChangeNotifier {
       if (report != null) {
         onHeard(report);
       }
-    } on Exception catch (error) {
+    } catch (error) {
       debugPrint('Произношение не проверено: $error');
       if (round == _round) {
         _show(VoicePhase.ready, 'Не получилось проверить. Попробуй ещё раз.');

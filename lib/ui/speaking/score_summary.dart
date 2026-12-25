@@ -27,9 +27,16 @@ class ScoreSummary extends StatelessWidget {
     this.compact = false,
   });
 
+  static const double _stackedWidth = 178;
+  static const double _compactWidth = 250;
+
   final PronunciationReport report;
   final bool stacked;
   final bool compact;
+
+  static double widthBeside({required bool compact}) {
+    return compact ? _compactWidth : _stackedWidth;
+  }
 
   @override
   Widget build(BuildContext context) {

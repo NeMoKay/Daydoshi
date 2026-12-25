@@ -4,129 +4,129 @@ import '../../app/services.dart';
 import '../../domain/pronunciation.dart';
 import '../../domain/syllable.dart';
 import '../../domain/word.dart';
-import '../services_scope.dart';
 import '../speaking/microphone_button.dart';
 import '../speaking/score_summary.dart';
 import '../speaking/voice_check.dart';
 import '../theme/app_theme_data.dart';
 import '../theme/palette.dart';
+import '../widgets/fading_scroll.dart';
 import '../widgets/tone_shape.dart';
-import 'meaning_card.dart';
 
-class SpeakingCard extends StatefulWidget {
+class SpeakingCard extends StatelessWidget {
   const SpeakingCard({
     super.key,
     required this.word,
-    required this.coach,
-    required this.stage,
-    required this.onHeard,
+    required this.check,
+    required this.face,
   });
 
+  static const double _roomyHeight = 400;
+
   final Word word;
-  final PronunciationCoach coach;
-  final int stage;
-  final ValueChanged<bool> onHeard;
+  final VoiceCheck check;
+  final Widget face;
 
-  @override
-  State<SpeakingCard> createState() {
-    return _SpeakingCardState();
-  }
-}
-
-class _SpeakingCardState extends State<SpeakingCard> {
-  VoiceCheck? _check;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _check ??= VoiceCheck(
-      coach: widget.coach,
-      speaker: ServicesScope.of(context).speaker,
-      invitation: 'Нажми и скажи слово',
-      onHeard: (report) {
-        widget.onHeard(report.isGood);
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _check?.dispose();
-    super.dispose();
-  }
-
-  List<Syllable> get _expected {
+  static List<Syllable> expectedOf(Word word) {
     final syllables = Syllable.split(
-      widget.word.pinyin,
-      count: widget.word.characters.length,
+      word.pinyin,
+      count: word.characters.length,
     );
-    return Syllable.spoken(widget.word.hanzi, syllables);
+    return Syllable.spoken(word.hanzi, syllables);
   }
 
   @override
   Widget build(BuildContext context) {
-    final check = _check!;
-    return ListenableBuilder(
-      listenable: check,
-      builder: (context, child) {
-        final report = check.report;
-        return Column(
-          children: [
-            Expanded(
-              child: report == null
-                  ? LessonCardText(
-                      word: widget.word,
-                      glossFirst: true,
-                      showsGloss: true,
-                      showsHanzi: widget.stage >= 1,
-                      showsPinyin: widget.stage >= 2,
-                    )
-                  : _Report(word: widget.word, report: report),
-            ),
-            MicrophoneButton(
-              check: check,
-              tooltip: 'Сказать слово',
-              sampleAsset: SpeechAssets.word(widget.word),
-              sampleLabel: widget.word.pinyin,
-              onPressed: () {
-                check.toggle(_expected);
-              },
-            ),
-          ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxHeight < _roomyHeight;
+        return ListenableBuilder(
+          listenable: check,
+          builder: (context, child) {
+            return _page(compact);
+          },
         );
       },
+    );
+  }
+
+  Widget _page(bool compact) {
+    final report = check.report;
+    return Column(
+      children: [
+        Expanded(
+          child: report == null
+              ? face
+              : _Report(word: word, report: report, compact: compact),
+        ),
+        MicrophoneButton(
+          check: check,
+          tooltip: 'Сказать слово',
+          sampleAsset: SpeechAssets.word(word),
+          sampleLabel: word.pinyin,
+          compact: compact,
+          onPressed: () {
+            check.toggle(expectedOf(word));
+          },
+        ),
+      ],
     );
   }
 }
 
 class _Report extends StatelessWidget {
-  const _Report({required this.word, required this.report});
+  const _Report({
+    required this.word,
+    required this.report,
+    required this.compact,
+  });
 
   final Word word;
   final PronunciationReport report;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(26, 20, 26, 6),
+      child: FadingScroll(
+        color: palette.card,
+        padding: EdgeInsets.fromLTRB(26, compact ? 12 : 20, 26, 22),
         child: Column(
           children: [
-            ScoreSummary(report: report),
-            const SizedBox(height: 10),
-            _ScoredWord(word: word, report: report),
-            const SizedBox(height: 8),
-            Text(
-              word.gloss,
-              textAlign: TextAlign.center,
-              style: AppText.body(context),
+            Row(
+              children: [
+                SizedBox(
+                  width: ScoreSummary.widthBeside(compact: compact),
+                  child: ScoreSummary(
+                    report: report,
+                    stacked: !compact,
+                    compact: compact,
+                  ),
+                ),
+                const SizedBox(width: 24),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _ScoredWord(word: word, report: report),
+                      const SizedBox(height: 8),
+                      Text(
+                        word.gloss,
+                        textAlign: TextAlign.center,
+                        style: AppText.body(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             if (report.advice.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              SizedBox(height: compact ? 8 : 14),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: compact ? 8 : 14,
+                ),
                 decoration: BoxDecoration(
                   color: palette.cardMark,
                   borderRadius: BorderRadius.circular(20),
