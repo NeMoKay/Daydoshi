@@ -1,0 +1,260 @@
+{
+ "now": "2026-12-24T13:23:40.000",
+ "settings": {
+  "daily_goal": "7",
+  "target_level": "2",
+  "known_level": "1",
+  "theme": "daydoshi",
+  "onboarded": "true",
+  "lesson_modes": "meaning,tones,writing",
+  "offered_modes": "meaning,tones,writing,pronunciation",
+  "speaks_words": "false",
+  "example_pinyin": "false",
+  "tone_colors": "true",
+  "hanzi_font": "printed",
+  "pinyin_size": "large",
+  "stroke_rule": "strict",
+  "writing_level": "hard"
+ },
+ "answers": 256,
+ "passed": 222,
+ "streak": 5,
+ "learnedToday": 7,
+ "favourites": [
+  "hsk1/people",
+  "hsk2/measure",
+  "hsk2",
+  "own/9faadc31d4bbe6e7bdeea540a6ab84cf"
+ ],
+ "ownLists": {
+  "Мой список": [
+   "159 苹果 píngguǒ яблоко",
+   "109865053880989 安慰 ānwèi утешать, успокаивать, обласкивать, проявлять заботу (напр., о фронтовиках); умиротворять; благодарить за труды, посылать подарки (напр., на фронт); утешение",
+   "26672155938722 熬夜 áoyè бодрствовать ночью; не спать всю ночь; поздно ложиться спать",
+   "20077890019859 哎呀 āiyā ой!, ох!, ай!, ай-яй!, ой-ой! (восклицание неприятного удивления, испуга, боли, досады)",
+   "188812812788403 葡萄牙 pútáoyá Португалия; португальский",
+   "166774637550374 草船借箭 cǎochuán jièjiàn букв. с помощью лодок с травой обрести стрелы; букв. собрать (чужие) стрелы на соломенные чучела",
+   "244461983079245 小确幸 xiǎo què xìng маленькое счастье"
+  ]
+ },
+ "story": "3:1,4",
+ "storyList": "hsk1/people",
+ "statuses": {
+  "369": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "484": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "345": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "460": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "321": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "436": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "412": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "388": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "364": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "479": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "340": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "455": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "316": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "431": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "407": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "383": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "498": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "359": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "474": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "335": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "450": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "311": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "426": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "402": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "378": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "493": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "354": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "469": [
+   "learned",
+   "learned",
+   "learned",
+   "fresh"
+  ],
+  "166774637550374": [
+   "learned",
+   "fresh",
+   "fresh",
+   "fresh"
+  ],
+  "109865053880989": [
+   "learned",
+   "fresh",
+   "fresh",
+   "fresh"
+  ],
+  "26672155938722": [
+   "learned",
+   "fresh",
+   "fresh",
+   "fresh"
+  ],
+  "244461983079245": [
+   "learned",
+   "fresh",
+   "fresh",
+   "fresh"
+  ],
+  "294": [
+   "known",
+   "known",
+   "known",
+   "known"
+  ],
+  "188812812788403": [
+   "learned",
+   "fresh",
+   "fresh",
+   "fresh"
+  ],
+  "20077890019859": [
+   "learned",
+   "fresh",
+   "fresh",
+   "fresh"
+  ],
+  "159": [
+   "learned",
+   "fresh",
+   "fresh",
+   "fresh"
+  ]
+ }
+}

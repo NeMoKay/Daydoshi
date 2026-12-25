@@ -23,22 +23,25 @@ Future<Launched> launch(
   bool onboarded = true,
   List<StudyMode> modes = const [StudyMode.meaning],
   ScriptedCoach? coach,
+  TestStorage? opened,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   late TestStorage storage;
   await tester.runAsync(() async {
-    storage = await TestStorage.create();
+    storage = opened ?? await TestStorage.create();
   });
   final services = TestServices(coach: coach);
-  storage.controller.changeSettings((current) {
-    return current.copyWith(
-      theme: theme,
-      onboarded: onboarded,
-      lessonModes: modes,
-    );
-  });
+  if (opened == null) {
+    storage.controller.changeSettings((current) {
+      return current.copyWith(
+        theme: theme,
+        onboarded: onboarded,
+        lessonModes: modes,
+      );
+    });
+  }
   await tester.pumpWidget(
     ShilaoApp(
       app: OpenedApp(

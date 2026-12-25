@@ -29,8 +29,9 @@ class TestClock {
 class TestStorage {
   TestStorage._(this.folder, this.clock);
 
-  static Future<TestStorage> create({DateTime? now}) async {
+  static Future<TestStorage> create({DateTime? now, File? progress}) async {
     final folder = await Directory.systemTemp.createTemp('shilao_test_');
+    await progress?.copy('${folder.path}/${LocalStorage.progressFileName}');
     final storage = TestStorage._(
       folder,
       TestClock(now ?? DateTime(2026, 12, 24, 12)),
