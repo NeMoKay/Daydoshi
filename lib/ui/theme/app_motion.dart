@@ -6,6 +6,7 @@ class AppMotion {
   static const Curve arrive = Cubic(0.23, 1, 0.32, 1);
   static const Curve travel = Cubic(0.77, 0, 0.175, 1);
 
+  static const Duration none = Duration.zero;
   static const Duration touch = Duration(milliseconds: 120);
   static const Duration hover = Duration(milliseconds: 170);
   static const Duration change = Duration(milliseconds: 240);

@@ -245,6 +245,7 @@ void main() {
       final database = sqlite3.open(path);
       database.execute('DROP TABLE practice');
       database.execute('DROP TABLE seals');
+      database.execute('ALTER TABLE read_stories DROP COLUMN place');
       database.userVersion = 3;
       database.close();
       await storage.reopen();
@@ -256,6 +257,45 @@ void main() {
       expect(log.of(PracticeKind.phrase).answers, 1);
       expect(log.days, {CalendarDay.of(storage.clock.now)});
       expect(storage.controller.seals.keys, {'word-1'});
+    });
+
+    test(
+      'место в истории своё у каждой истории и переживает перезапуск',
+      () async {
+        final list = storage.controller.topicLists(1).first;
+        final first = storage.controller.openStory(list);
+        expect(storage.controller.placeInStory(list, first), 0);
+        storage.controller.keepPlaceInStory(list, first, 4);
+        storage.clock.advance(const Duration(minutes: 1));
+        final second = storage.controller.writeStory(list, after: first);
+        expect(storage.controller.placeInStory(list, second), 0);
+        storage.controller.keepPlaceInStory(list, second, 2);
+
+        await storage.reopen();
+        final reopened = storage.controller.openStory(list);
+        expect(reopened.code, second.code);
+        expect(storage.controller.placeInStory(list, reopened), 2);
+        expect(storage.controller.placeInStory(list, first), 4);
+
+        storage.controller.keepPlaceInStory(list, reopened, 99);
+        expect(storage.controller.placeInStory(list, reopened), 0);
+      },
+    );
+
+    test('прочитанные истории прошлой версии остаются прочитанными', () async {
+      final list = storage.controller.topicLists(1).first;
+      final story = storage.controller.openStory(list);
+      final path = '${storage.folder.path}/progress.db';
+      storage.storage.close();
+      final database = sqlite3.open(path);
+      database.execute('ALTER TABLE read_stories DROP COLUMN place');
+      database.userVersion = 4;
+      database.close();
+      await storage.reopen();
+      expect(storage.controller.openStory(list).code, story.code);
+      expect(storage.controller.placeInStory(list, story), 0);
+      storage.controller.keepPlaceInStory(list, story, 3);
+      expect(storage.controller.placeInStory(list, story), 3);
     });
 
     test('скорость речи и имя остаются после перезапуска', () async {

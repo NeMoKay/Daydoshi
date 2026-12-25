@@ -179,6 +179,15 @@ class StudyController extends ChangeNotifier {
     );
   }
 
+  int placeInStory(WordList list, ReadingText text) {
+    final place = _progress.loadStoryPlace(list.id, text.code);
+    return place < text.sentences.length ? place : 0;
+  }
+
+  void keepPlaceInStory(WordList list, ReadingText text, int place) {
+    _progress.saveStoryPlace(list.id, text.code, place);
+  }
+
   ReadingText _remember(WordList list, ReadingText text) {
     _progress.saveReadStory(list.id, text.code, _clock());
     return text;

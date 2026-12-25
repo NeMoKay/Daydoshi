@@ -44,6 +44,71 @@ void main() {
     await close(tester, app);
   });
 
+  testWidgets('история помнит, где её остановили, и начинает оттуда', (
+    tester,
+  ) async {
+    final app = await launch(tester, size: const Size(1100, 640));
+    final speaker = app.services.speaker..lasts = true;
+    final list = app.storage.controller.topicLists(1).first;
+    final sentences = app.storage.controller.openStory(list).sentences;
+
+    Future<void> openStory() async {
+      await tester.tap(tip('История со словами списка'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> hearOut() async {
+      speaker.finish();
+      await tester.pumpAndSettle();
+    }
+
+    await openTab(tester, HomeTab.library);
+    await press(tester, find.bySemanticsLabel(RegExp('^HSK 1,')));
+    await press(tester, find.text('Семья и люди'));
+    await openStory();
+    await tester.tap(find.text('Перевод'));
+    await tester.tap(find.text('Пиньинь'));
+    await tester.tap(find.text('слушать подряд'));
+    await tester.pumpAndSettle();
+    await hearOut();
+    await hearOut();
+    expect(speaker.played, [
+      for (final sentence in sentences.take(3)) sentence.audio,
+    ]);
+    await tester.tap(find.text('остановить'));
+    await tester.pumpAndSettle();
+    expect(find.text('продолжить с предложения 3'), findsOneWidget);
+    expect(speaker.played, hasLength(3));
+
+    await tester.tap(tip('Назад'));
+    await tester.pumpAndSettle();
+    await openStory();
+    await tester.tap(find.text('продолжить с предложения 3'));
+    await tester.pumpAndSettle();
+    expect(speaker.played.last, sentences[2].audio);
+
+    await tester.tap(tip('Слушать сначала'));
+    await tester.pumpAndSettle();
+    expect(find.text('остановить'), findsOneWidget);
+    expect(speaker.played.last, sentences.first.audio);
+
+    await tester.tap(find.text('Перевод'));
+    await tester.tap(find.text('Пиньинь'));
+    await tester.pumpAndSettle();
+    final window = tester.getRect(find.byType(Scaffold).last);
+    for (var index = 1; index < sentences.length; index += 1) {
+      await hearOut();
+      expect(speaker.played.last, sentences[index].audio);
+      final place = tester.getRect(find.text(sentences[index].chinese));
+      expect(place.top, greaterThan(window.top));
+      expect(place.bottom, lessThan(window.bottom));
+    }
+    await hearOut();
+    expect(find.text('слушать подряд'), findsOneWidget);
+    expect(tip('Слушать сначала'), findsNothing);
+    await close(tester, app);
+  });
+
   testWidgets('предложение истории разбирается по словам', (tester) async {
     final app = await launch(tester);
     await openTab(tester, HomeTab.library);

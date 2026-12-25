@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
+import '../../app/study_controller.dart';
 import '../../app/text_studio.dart';
 import '../../domain/analysis/study_prompts.dart';
 import '../../domain/word_list.dart';
@@ -44,10 +45,15 @@ class StoryScreen extends StatefulWidget {
 }
 
 class _StoryScreenState extends State<StoryScreen> {
+  static const double _placeHeight = 0.3;
+
   ReadingText? _opened;
   Speaker? _speaker;
+  StudyController? _controller;
   final Set<ReadingLayer> _layers = {};
+  List<GlobalKey> _places = const [];
   int _position = 0;
+  int _run = 0;
   bool _playing = false;
 
   ReadingText get _text {
@@ -58,7 +64,18 @@ class _StoryScreenState extends State<StoryScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _speaker = ServicesScope.of(context).speaker;
-    _opened ??= StudyScope.of(context).openStory(widget.list);
+    final controller = StudyScope.of(context);
+    _controller = controller;
+    if (_opened == null) {
+      _open(controller.openStory(widget.list));
+      _showPlace(AppMotion.none);
+    }
+  }
+
+  void _open(ReadingText text) {
+    _opened = text;
+    _position = _controller!.placeInStory(widget.list, text);
+    _places = [for (final _ in text.sentences) GlobalKey()];
   }
 
   @override
@@ -69,10 +86,30 @@ class _StoryScreenState extends State<StoryScreen> {
 
   void _writeNew() {
     _stop();
-    final story = StudyScope.of(context).writeStory(widget.list, after: _text);
+    final story = _controller!.writeStory(widget.list, after: _text);
     setState(() {
-      _opened = story;
-      _position = 0;
+      _open(story);
+    });
+  }
+
+  void _moveTo(int position) {
+    _position = position;
+    _controller!.keepPlaceInStory(widget.list, _text, position);
+  }
+
+  void _showPlace(Duration duration) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final place = mounted ? _places[_position].currentContext : null;
+      if (place == null) {
+        return;
+      }
+      final isStill = MediaQuery.disableAnimationsOf(place);
+      Scrollable.ensureVisible(
+        place,
+        alignment: _placeHeight,
+        duration: isStill ? AppMotion.none : duration,
+        curve: AppMotion.travel,
+      );
     });
   }
 
@@ -85,50 +122,60 @@ class _StoryScreenState extends State<StoryScreen> {
   }
 
   void _stop() {
+    _run += 1;
     _playing = false;
     _speaker?.stop();
   }
 
-  Future<void> _togglePlaying() async {
+  void _togglePlaying() {
     if (_playing) {
       setState(_stop);
-      return;
+    } else {
+      _play();
     }
+  }
+
+  Future<void> _play() async {
+    final sentences = _text.sentences;
+    final run = _run += 1;
     setState(() {
       _playing = true;
     });
-    final text = _text;
-    while (_position < text.sentences.length) {
-      final audio = text.sentences[_position].audio;
-      final finished = audio == null || await _speaker!.play(audio);
-      if (!mounted || !_playing || !finished || text != _text) {
-        break;
+    var finished = true;
+    while (finished && _playing) {
+      _showPlace(AppMotion.page);
+      final audio = sentences[_position].audio;
+      finished = audio == null || await _speaker!.play(audio);
+      if (!mounted || run != _run) {
+        return;
       }
+      final isLast = _position + 1 == sentences.length;
       setState(() {
-        _position += 1;
-      });
-    }
-    if (mounted && text == _text) {
-      setState(() {
-        _playing = false;
-        if (_position == text.sentences.length) {
-          _position = 0;
+        if (finished) {
+          _moveTo(isLast ? 0 : _position + 1);
         }
+        _playing = finished && !isLast;
       });
     }
   }
 
   void _startOver() {
+    final continues = _playing;
     setState(() {
       _stop();
-      _position = 0;
+      _moveTo(0);
     });
+    _showPlace(AppMotion.page);
+    if (continues) {
+      _play();
+    }
   }
 
   void _playOne(int index) {
     setState(() {
+      _run += 1;
       _playing = false;
-      _position = index;
+      _moveTo(index);
     });
     _speaker!.play(_text.sentences[index].audio!);
   }
@@ -236,7 +283,7 @@ class _StoryScreenState extends State<StoryScreen> {
                     onPressed: _writeNew,
                   ),
                 ),
-                if (_position > 0 && !_playing) ...[
+                if (_position > 0) ...[
                   const SizedBox(width: 10),
                   RoundIconButton(
                     icon: AppIcons.arrowCounterClockwise,
@@ -293,13 +340,21 @@ class _StoryScreenState extends State<StoryScreen> {
                 return AnimatedSwitcher(
                   duration: AppMotion.change,
                   switchInCurve: AppMotion.arrive,
-                  child: ListView.builder(
+                  child: SizedBox.expand(
                     key: ValueKey(text.code),
-                    padding: const EdgeInsets.all(16),
-                    itemCount: text.sentences.length,
-                    itemBuilder: (context, index) {
-                      return _sentence(context, index, playing);
-                    },
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (index, place) in _places.indexed)
+                            KeyedSubtree(
+                              key: place,
+                              child: _sentence(context, index, playing),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 );
               },
@@ -317,6 +372,7 @@ class _StoryScreenState extends State<StoryScreen> {
       sentence: sentence,
       layers: _layers,
       highlighted: playing == sentence.audio,
+      marked: index == _position && _position > 0,
       onPressed: () {
         _playOne(index);
       },

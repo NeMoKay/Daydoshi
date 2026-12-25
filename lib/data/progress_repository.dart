@@ -73,6 +73,9 @@ class ProgressRepository {
         earned_at INTEGER NOT NULL
       );
     ''',
+    '''
+      ALTER TABLE read_stories ADD COLUMN place INTEGER NOT NULL DEFAULT 0;
+    ''',
   ];
 
   static int get schemaVersion {
@@ -305,11 +308,26 @@ class ProgressRepository {
   }
 
   void saveReadStory(String listId, String code, DateTime moment) {
-    _database.execute('INSERT OR REPLACE INTO read_stories VALUES(?, ?, ?)', [
-      listId,
-      code,
-      moment.millisecondsSinceEpoch,
-    ]);
+    _database.execute(
+      'INSERT INTO read_stories(list_id, code, read_at) VALUES(?, ?, ?) '
+      'ON CONFLICT(list_id, code) DO UPDATE SET read_at = excluded.read_at',
+      [listId, code, moment.millisecondsSinceEpoch],
+    );
+  }
+
+  int loadStoryPlace(String listId, String code) {
+    final rows = _database.select(
+      'SELECT place FROM read_stories WHERE list_id = ? AND code = ?',
+      [listId, code],
+    );
+    return rows.isEmpty ? 0 : rows.first['place'] as int;
+  }
+
+  void saveStoryPlace(String listId, String code, int place) {
+    _database.execute(
+      'UPDATE read_stories SET place = ? WHERE list_id = ? AND code = ?',
+      [place, listId, code],
+    );
   }
 
   List<Word> loadOwnWords() {

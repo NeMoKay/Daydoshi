@@ -14,6 +14,7 @@ class SentenceBlock extends StatelessWidget {
     required this.layers,
     required this.highlighted,
     required this.onPressed,
+    this.marked = false,
     this.action,
     this.size = 27,
   });
@@ -22,6 +23,7 @@ class SentenceBlock extends StatelessWidget {
   final Set<ReadingLayer> layers;
   final bool highlighted;
   final VoidCallback? onPressed;
+  final bool marked;
   final Widget? action;
   final double size;
 
@@ -42,7 +44,10 @@ class SentenceBlock extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.only(top: size * 0.2, right: 14),
-            child: _Number(value: sentence.number, strong: highlighted),
+            child: _Number(
+              value: sentence.number,
+              strong: highlighted || marked,
+            ),
           ),
           Expanded(
             child: Column(

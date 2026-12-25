@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shilao/app/services.dart';
@@ -8,9 +9,18 @@ import 'package:flutter/foundation.dart';
 class SilentSpeaker implements Speaker {
   final List<String> played = [];
   final ValueNotifier<String?> _playing = ValueNotifier(null);
+  bool lasts = false;
+  Completer<bool>? _sounding;
 
   void sound(String? asset) {
     _playing.value = asset;
+  }
+
+  void finish({bool completed = true}) {
+    final sounding = _sounding;
+    _sounding = null;
+    _playing.value = null;
+    sounding?.complete(completed);
   }
 
   @override
@@ -24,7 +34,14 @@ class SilentSpeaker implements Speaker {
   @override
   Future<bool> play(String asset, {double? rate}) async {
     played.add(asset);
-    return true;
+    if (!lasts) {
+      return true;
+    }
+    finish(completed: false);
+    final sounding = Completer<bool>();
+    _sounding = sounding;
+    _playing.value = asset;
+    return sounding.future;
   }
 
   @override
@@ -34,7 +51,11 @@ class SilentSpeaker implements Speaker {
   }
 
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async {
+    if (_sounding != null) {
+      finish(completed: false);
+    }
+  }
 }
 
 class MemoryFiles implements FileExchange {
