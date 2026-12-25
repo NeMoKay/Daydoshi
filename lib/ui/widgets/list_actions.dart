@@ -6,12 +6,14 @@ import '../../app/study_controller.dart';
 import '../../documents/worksheet.dart';
 import '../../domain/syllable.dart';
 import '../../domain/word.dart';
+import '../../domain/word_import.dart';
 import '../../domain/word_list.dart';
 import '../plural.dart';
 import '../services_scope.dart';
 import '../study_scope.dart';
 import '../theme/app_theme_data.dart';
 import 'dialogs.dart';
+import 'tip_rows.dart';
 
 Future<WordList?> createOwnList(BuildContext context) async {
   final controller = StudyScope.of(context);
@@ -69,13 +71,59 @@ Future<void> importIntoList(BuildContext context, WordList list) async {
   if (result == null || !context.mounted) {
     return;
   }
+  final fresh = result.words.where((word) {
+    return !list.contains(word);
+  }).length;
   StudyScope.of(context).addToList(list, result.words);
-  final added = 'Добавлено: ${wordsCount(result.words.length)}.';
+  final added = fresh == 0
+      ? 'Эти слова уже есть в списке.'
+      : 'Добавлено: ${wordsCount(fresh)}.';
   showNote(
     context,
     result.unknown.isEmpty
         ? added
-        : '$added Не нашлось в словаре: ${result.unknown.join(', ')}',
+        : '$added Не нашлось в словаре: '
+              '${result.unknown.take(_shownUnknown).join(', ')}',
+  );
+}
+
+const int _shownUnknown = 6;
+
+Future<void> _showSources(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) {
+      return SoftDialog(
+        title: 'Откуда взять слова',
+        width: 520,
+        children: [
+          const TipRows(
+            nameWidth: 76,
+            tips: {
+              'Anki':
+                  'Файл → Экспортировать, формат: обычный текст (.txt). '
+                  'Готовый файл открой здесь кнопкой «Взять слова из файла».',
+              'Quizlet':
+                  'В модуле открой меню с тремя точками → Экспортировать, '
+                  'скопируй текст и вставь его в поле.',
+              'Pleco':
+                  'Import / Export → Export Cards, формат: текстовый файл. '
+                  'Его тоже можно открыть кнопкой.',
+              'Таблица':
+                  'Скопируй столбцы из Excel или Google Таблиц и вставь '
+                  'в поле. Порядок столбцов не важен.',
+            },
+          ),
+          DialogButton(
+            label: 'Понятно',
+            primary: true,
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -90,6 +138,15 @@ class _ImportDialog extends StatefulWidget {
 
 class _ImportDialogState extends State<_ImportDialog> {
   final TextEditingController _text = TextEditingController();
+  String _read = '';
+  bool _emptyFile = false;
+  ImportResult _result = const ImportResult(words: [], unknown: []);
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(_readAgain);
+  }
 
   @override
   void dispose() {
@@ -97,69 +154,107 @@ class _ImportDialogState extends State<_ImportDialog> {
     super.dispose();
   }
 
+  void _readAgain() {
+    if (_text.text == _read) {
+      return;
+    }
+    setState(() {
+      _read = _text.text;
+      _emptyFile = false;
+      _result = StudyScope.of(context).readWords(_read);
+    });
+  }
+
   Future<void> _openFile() async {
     final text = await ServicesScope.of(context).files.openText(
       description: 'Текст со словами',
       extensions: const ['txt', 'csv', 'tsv'],
     );
-    if (text != null && mounted) {
-      _text.text = text;
+    if (text == null || !mounted) {
+      return;
     }
+    final lines = WordImport.parse(text);
+    if (lines.isEmpty) {
+      setState(() {
+        _emptyFile = true;
+      });
+      return;
+    }
+    _text.text = lines.join('\n');
+  }
+
+  String get _found {
+    if (_emptyFile) {
+      return 'В этом файле нет китайских слов.';
+    }
+    final found = 'Найдено: ${wordsCount(_result.words.length)}';
+    if (_result.unknown.isEmpty) {
+      return found;
+    }
+    final unknown = _result.unknown.take(_shownUnknown).join(', ');
+    return '$found. Нет в словаре: $unknown';
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = StudyScope.of(context);
-    return ListenableBuilder(
-      listenable: _text,
-      builder: (context, child) {
-        final result = controller.readWords(_text.text);
-        final count = result.words.length;
-        return SoftDialog(
-          title: 'Добавить слова',
-          width: 520,
+    return SoftDialog(
+      title: 'Добавить слова',
+      width: 520,
+      children: [
+        Text(
+          'Вставь слова, каждое с новой строки, или текст из Anki, Quizlet '
+          'и Pleco. Пиньинь и перевод найдутся сами.',
+          textAlign: TextAlign.center,
+          style: AppText.muted(context),
+        ),
+        const SizedBox(height: 14),
+        SoftTextField(
+          controller: _text,
+          hint: '海盗\n船长 chuánzhǎng капитан\n宝藏 — сокровище',
+          lines: 6,
+          autofocus: true,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          _found,
+          textAlign: TextAlign.center,
+          style: AppText.muted(context),
+        ),
+        DialogButton(
+          label: 'Добавить',
+          primary: true,
+          onPressed: _result.words.isEmpty
+              ? null
+              : () {
+                  Navigator.of(context).pop(_result);
+                },
+        ),
+        Row(
           children: [
-            Text(
-              'Вставь слова, каждое с новой строки. Пиньинь и перевод '
-              'можно не писать: они возьмутся из словаря.',
-              textAlign: TextAlign.center,
-              style: AppText.muted(context),
+            Expanded(
+              child: DialogButton(
+                label: 'Взять слова из файла',
+                onPressed: _openFile,
+              ),
             ),
-            const SizedBox(height: 14),
-            SoftTextField(
-              controller: _text,
-              hint: '海盗\n船长 chuánzhǎng капитан\n宝藏 — сокровище',
-              lines: 8,
-              autofocus: true,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              result.unknown.isEmpty
-                  ? 'Найдено: ${wordsCount(count)}'
-                  : 'Найдено: ${wordsCount(count)}. Нет в словаре: '
-                        '${result.unknown.take(6).join(', ')}',
-              textAlign: TextAlign.center,
-              style: AppText.muted(context),
-            ),
-            DialogButton(
-              label: 'Добавить',
-              primary: true,
-              onPressed: count == 0
-                  ? null
-                  : () {
-                      Navigator.of(context).pop(result);
-                    },
-            ),
-            DialogButton(label: 'Взять слова из файла', onPressed: _openFile),
-            DialogButton(
-              label: 'Отменить',
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+            const SizedBox(width: 10),
+            Expanded(
+              child: DialogButton(
+                label: 'Как их выгрузить',
+                onPressed: () {
+                  _showSources(context);
+                },
+              ),
             ),
           ],
-        );
-      },
+        ),
+        DialogButton(
+          label: 'Отменить',
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
+        ),
+      ],
     );
   }
 }

@@ -206,6 +206,36 @@ void main() {
     expect(storage.controller.favouriteLists, isEmpty);
   });
 
+  test('слова из чужих карточек находят своё место в словаре', () {
+    final result = storage.controller.readWords(
+      '愛[爱]\tai4\tverb love\n'
+      '长\tzhǎng\tрасти\n'
+      '长\tcháng\tдлинный\n'
+      '海盜\thai3dao4\tpirate\n'
+      '黑客松\thei1ke4song1\tхакатон\n'
+      '我爱喝茶\tlove tea\n'
+      '爱\tлюбовь\n'
+      '䶮䶮䶮\tHSK 9\n'
+      '䶮䶮\n',
+    );
+    final words = result.words;
+    expect(
+      [for (final word in words) word.hanzi],
+      ['爱', '长', '长', '海盗', '黑客松', '我爱喝茶', '䶮䶮䶮'],
+    );
+    expect(words[0].isOwn, isFalse);
+    expect(words[0].gloss, matches('[а-я]'));
+    expect([words[1].pinyin, words[2].pinyin], ['zhǎng', 'cháng']);
+    expect(words[1].isOwn || words[2].isOwn, isFalse);
+    expect(words[3].traditional, '海盜');
+    expect(words[3].gloss, matches('[а-я]'));
+    expect(words[4].pinyin, 'hēikèsōng');
+    expect(words[4].gloss, 'хакатон');
+    expect(words[5].pinyin, 'wǒ ài hē chá');
+    expect(words[5].gloss, 'love tea');
+    expect(result.unknown, ['䶮䶮']);
+  });
+
   test('прогресс переносится файлом и складывается без повторов', () async {
     final controller = storage.controller;
     change((current) {

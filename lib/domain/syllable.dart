@@ -35,7 +35,7 @@ class Syllable {
   }
 
   String get markedFinale {
-    return _withMark(finale, tone);
+    return marked(finale, tone);
   }
 
   String get text {
@@ -61,7 +61,7 @@ class Syllable {
     return initial == other.initial && finale == other.finale;
   }
 
-  static String _withMark(String finale, int tone) {
+  static String marked(String finale, int tone) {
     final marks = _marked[tone];
     if (marks == null) {
       return finale;

@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:file_selector/file_selector.dart';
 
 import '../app/services.dart';
+import 'text_bytes.dart';
 
 class SystemFiles implements FileExchange {
   const SystemFiles();
@@ -44,6 +43,6 @@ class SystemFiles implements FileExchange {
     if (file == null) {
       return null;
     }
-    return utf8.decode(await file.readAsBytes(), allowMalformed: true);
+    return textOf(await file.readAsBytes());
   }
 }

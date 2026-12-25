@@ -18,6 +18,7 @@ import '../domain/study_event.dart';
 import '../domain/study_session.dart';
 import '../domain/study_settings.dart';
 import '../domain/tone_exercise.dart';
+import '../domain/typed_pinyin.dart';
 import '../domain/word.dart';
 import '../domain/word_collection.dart';
 import '../domain/word_example.dart';
@@ -99,6 +100,7 @@ class StudyController extends ChangeNotifier {
   final Random _random;
 
   late final List<Word> _words;
+  late final Map<String, List<Word>> _wordsByHanzi = _groupedByHanzi(_words);
   late final Map<int, Word> _wordsById;
   late final Set<String> _strokeCharacters;
   late final TextAnalyzer _analyzer;
@@ -541,6 +543,18 @@ class StudyController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static Map<String, List<Word>> _groupedByHanzi(List<Word> words) {
+    final groups = <String, List<Word>>{};
+    for (final word in words) {
+      groups
+          .putIfAbsent(word.hanzi, () {
+            return [];
+          })
+          .add(word);
+    }
+    return groups;
+  }
+
   Word wordFromEntry(DictionaryEntry entry) {
     final known = studyWordsFor(entry.simplified);
     if (known.isNotEmpty) {
@@ -557,36 +571,74 @@ class StudyController extends ChangeNotifier {
   }
 
   ImportResult readWords(String text) {
-    final words = <Word>[];
-    final unknown = <String>[];
+    final words = <int, Word>{};
+    final unknown = <String>{};
     for (final line in WordImport.parse(text)) {
       final word = _wordFromLine(line);
       if (word == null) {
         unknown.add(line.hanzi);
       } else {
-        words.add(word);
+        words.putIfAbsent(word.id, () {
+          return word;
+        });
       }
     }
-    return ImportResult(words: words, unknown: unknown);
+    return ImportResult(
+      words: words.values.toList(),
+      unknown: unknown.toList(),
+    );
   }
 
   Word? _wordFromLine(ImportedLine line) {
     final known = studyWordsFor(line.hanzi);
     if (known.isNotEmpty) {
-      return known.first;
+      return _closestReading(known, line.pinyin);
     }
     final entry = _content.findEntry(line.hanzi);
-    if (line.gloss.isEmpty) {
-      return entry == null ? null : wordFromEntry(entry);
+    final hanzi = entry?.simplified ?? line.hanzi;
+    if (hanzi != line.hanzi) {
+      final simplified = studyWordsFor(hanzi);
+      if (simplified.isNotEmpty) {
+        return _closestReading(simplified, line.pinyin);
+      }
     }
-    final pinyin = line.pinyin.isEmpty ? entry?.pinyin ?? '' : line.pinyin;
+    if (line.gloss.isEmpty && entry != null) {
+      return wordFromEntry(entry);
+    }
+    final gloss = line.gloss.isEmpty ? line.foreignGloss : line.gloss;
+    if (gloss.isEmpty) {
+      return null;
+    }
+    final pinyin = TypedPinyin.hasTones(line.pinyin)
+        ? line.pinyin
+        : entry?.pinyin ?? _readingOf(hanzi) ?? line.pinyin;
     return Word(
-      id: Word.ownIdFor(line.hanzi, pinyin),
-      hanzi: line.hanzi,
+      id: Word.ownIdFor(hanzi, pinyin),
+      hanzi: hanzi,
       traditional: entry?.traditional ?? line.hanzi,
       pinyin: pinyin,
       level: Word.ownLevel,
-      gloss: line.gloss,
+      gloss: gloss,
+    );
+  }
+
+  String? _readingOf(String hanzi) {
+    final parts = _analyzer.analyze(hanzi);
+    if (parts.any((part) => part.pinyin.isEmpty)) {
+      return null;
+    }
+    return parts.map((part) => part.pinyin).join(' ');
+  }
+
+  static Word _closestReading(List<Word> words, String pinyin) {
+    final wanted = TypedPinyin.compact(pinyin);
+    return words.firstWhere(
+      (word) {
+        return TypedPinyin.compact(word.pinyin) == wanted;
+      },
+      orElse: () {
+        return words.first;
+      },
     );
   }
 
@@ -857,8 +909,6 @@ class StudyController extends ChangeNotifier {
   }
 
   List<Word> studyWordsFor(String hanzi) {
-    return _words.where((word) {
-      return word.hanzi == hanzi;
-    }).toList();
+    return _wordsByHanzi[hanzi] ?? const [];
   }
 }

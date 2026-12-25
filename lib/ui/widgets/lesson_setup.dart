@@ -4,10 +4,10 @@ import '../../domain/study_event.dart';
 import 'goal_stepper.dart';
 import '../screens/word_list_screen.dart';
 import '../study_scope.dart';
-import '../theme/app_theme_data.dart';
 import '../theme/paper_depth.dart';
 import 'dialogs.dart';
 import 'setting_rows.dart';
+import 'tip_rows.dart';
 
 Future<void> showLessonSetup(BuildContext context) {
   return showDialog<void>(
@@ -103,26 +103,7 @@ Future<void> showLessonHelp(BuildContext context) {
         title: 'Клавиши в уроке',
         width: 460,
         children: [
-          SettingBlock(
-            depth: PaperDepth.flat,
-            children: [
-              for (final entry in tips.entries)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 100,
-                        child: Text(entry.key, style: AppText.body(context)),
-                      ),
-                      Expanded(
-                        child: Text(entry.value, style: AppText.body(context)),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
+          const TipRows(tips: tips),
           DialogButton(
             label: 'Понятно',
             primary: true,
