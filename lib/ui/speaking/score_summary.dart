@@ -20,26 +20,35 @@ Color scoreColor(Palette palette, int score) {
 }
 
 class ScoreSummary extends StatelessWidget {
-  const ScoreSummary({super.key, required this.report, this.stacked = false});
+  const ScoreSummary({
+    super.key,
+    required this.report,
+    this.stacked = false,
+    this.compact = false,
+  });
 
   final PronunciationReport report;
   final bool stacked;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final ring = ProgressRing(
       value: report.total / 100,
-      size: 86,
+      size: compact ? 68 : 86,
       thickness: 7,
       color: scoreColor(palette, report.total),
       trackColor: palette.cardMark,
-      child: Text('${report.total}', style: AppText.display(context, size: 28)),
+      child: Text(
+        '${report.total}',
+        style: AppText.display(context, size: compact ? 22 : 28),
+      ),
     );
     final bars = Column(
       children: [
         _ScoreBar(title: 'Произношение', score: report.sound),
-        const SizedBox(height: 10),
+        SizedBox(height: compact ? 6 : 10),
         _ScoreBar(title: 'Тон', score: report.tone),
       ],
     );
@@ -49,7 +58,7 @@ class ScoreSummary extends StatelessWidget {
     return Row(
       children: [
         ring,
-        const SizedBox(width: 24),
+        SizedBox(width: compact ? 14 : 24),
         Expanded(child: bars),
       ],
     );

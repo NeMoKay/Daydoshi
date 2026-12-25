@@ -17,9 +17,11 @@ class MicrophoneButton extends StatelessWidget {
     required this.sampleAsset,
     required this.sampleLabel,
     required this.onPressed,
+    this.compact = false,
   });
 
   static const double _size = 72;
+  static const double _compactSize = 60;
   static const double _sideWidth = 220;
 
   final VoiceCheck check;
@@ -27,6 +29,7 @@ class MicrophoneButton extends StatelessWidget {
   final String? sampleAsset;
   final String sampleLabel;
   final VoidCallback onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +40,7 @@ class MicrophoneButton extends StatelessWidget {
       tooltip: listening ? 'Закончить запись' : tooltip,
       color: listening ? palette.accent : palette.strong,
       foreground: listening ? palette.onAccent : palette.onStrong,
-      size: _size,
+      size: compact ? _compactSize : _size,
       onPressed: check.phase == VoicePhase.thinking ? null : onPressed,
     );
     if (check.report != null) {
@@ -50,13 +53,13 @@ class MicrophoneButton extends StatelessWidget {
           active: listening,
           child: button,
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: compact ? 4 : 8),
         Text(
           check.message,
           textAlign: TextAlign.center,
           style: AppText.muted(context),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: compact ? 8 : 14),
       ],
     );
   }
@@ -64,7 +67,7 @@ class MicrophoneButton extends StatelessWidget {
   Widget _besideRecordings(Palette palette, Widget button) {
     final sample = sampleAsset;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 14),
+      padding: EdgeInsets.fromLTRB(12, compact ? 2 : 6, 12, compact ? 12 : 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

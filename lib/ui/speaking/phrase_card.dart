@@ -24,6 +24,9 @@ class PhraseCard extends StatelessWidget {
     this.background,
   });
 
+  static const double _roomyHeight = 500;
+  static const double _translatedHeight = 425;
+
   final SpokenPhrase phrase;
   final String translation;
   final String? asset;
@@ -32,6 +35,15 @@ class PhraseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return _card(context, constraints.maxHeight);
+      },
+    );
+  }
+
+  Widget _card(BuildContext context, double height) {
+    final compact = height < _roomyHeight;
     final check = this.check;
     final background = this.background ?? Palette.of(context).card;
     if (check == null) {
@@ -40,6 +52,7 @@ class PhraseCard extends StatelessWidget {
         translation: translation,
         asset: asset,
         background: background,
+        compact: compact,
         footer: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 22),
           child: Text(
@@ -55,12 +68,16 @@ class PhraseCard extends StatelessWidget {
       builder: (context, child) {
         return _PhraseLayout(
           phrase: phrase,
-          translation: translation,
+          translation: check.report == null || height >= _translatedHeight
+              ? translation
+              : null,
           asset: asset,
           background: background,
+          compact: compact,
           report: check.report,
           footer: MicrophoneButton(
             check: check,
+            compact: compact,
             tooltip: 'Сказать фразу',
             sampleAsset: asset,
             sampleLabel: 'Образец',
@@ -80,14 +97,16 @@ class _PhraseLayout extends StatelessWidget {
     required this.translation,
     required this.asset,
     required this.background,
+    required this.compact,
     required this.footer,
     this.report,
   });
 
   final SpokenPhrase phrase;
-  final String translation;
+  final String? translation;
   final String? asset;
   final Color background;
+  final bool compact;
   final Widget footer;
   final PronunciationReport? report;
 
@@ -95,29 +114,41 @@ class _PhraseLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = this.asset;
     final report = this.report;
+    final translation = this.translation;
     return Column(
       children: [
         Expanded(
           child: Center(
             child: FadingScroll(
               color: background,
-              padding: const EdgeInsets.fromLTRB(26, 20, 26, 10),
+              padding: EdgeInsets.fromLTRB(26, compact ? 12 : 20, 26, 24),
               child: Column(
                 children: [
-                  ScoredPhrase(phrase: phrase, report: report),
-                  const SizedBox(height: 10),
-                  Text(
-                    translation,
-                    textAlign: TextAlign.center,
-                    style: AppText.body(context).copyWith(fontSize: 18),
+                  ScoredPhrase(
+                    phrase: phrase,
+                    report: report,
+                    compact: compact,
                   ),
+                  if (translation != null) ...[
+                    SizedBox(height: compact ? 6 : 10),
+                    Text(
+                      translation,
+                      textAlign: TextAlign.center,
+                      style: AppText.body(context)
+                          .copyWith(fontSize: compact ? 16 : 18),
+                    ),
+                  ],
                   if (report == null && asset != null) ...[
-                    const SizedBox(height: 18),
-                    ListeningButtons(asset: asset, size: 56),
+                    SizedBox(height: compact ? 12 : 18),
+                    ListeningButtons(asset: asset, size: compact ? 48 : 56),
                   ],
                   if (report != null) ...[
-                    const SizedBox(height: 14),
-                    PhraseVerdict(phrase: phrase, report: report),
+                    SizedBox(height: compact ? 10 : 14),
+                    PhraseVerdict(
+                      phrase: phrase,
+                      report: report,
+                      compact: compact,
+                    ),
                   ],
                 ],
               ),
@@ -131,20 +162,25 @@ class _PhraseLayout extends StatelessWidget {
 }
 
 class ScoredPhrase extends StatelessWidget {
-  const ScoredPhrase({super.key, required this.phrase, this.report});
+  const ScoredPhrase({
+    super.key,
+    required this.phrase,
+    this.report,
+    this.compact = false,
+  });
+
+  static const List<int> _lengths = [7, 11, 16];
+  static const List<double> _sizes = [50, 42, 36, 31, 28];
 
   final SpokenPhrase phrase;
   final PronunciationReport? report;
+  final bool compact;
 
   double get _size {
-    final count = phrase.signs.length;
-    if (count <= 7) {
-      return 50;
-    }
-    if (count <= 11) {
-      return 42;
-    }
-    return count <= 16 ? 36 : 31;
+    final step = _lengths.where((length) {
+      return phrase.signs.length > length;
+    }).length;
+    return _sizes[compact ? step + 1 : step];
   }
 
   @override
@@ -152,12 +188,12 @@ class ScoredPhrase extends StatelessWidget {
     final scores = report?.syllables;
     return Wrap(
       alignment: WrapAlignment.center,
-      runSpacing: 12,
+      runSpacing: compact ? 6 : 12,
       children: [
         for (final clause in phrase.clauses)
           Wrap(
             alignment: WrapAlignment.center,
-            runSpacing: 12,
+            runSpacing: compact ? 6 : 12,
             children: [
               for (final index in clause)
                 _ScoredSign(
@@ -238,13 +274,20 @@ class _ScoredSign extends StatelessWidget {
 }
 
 class PhraseVerdict extends StatelessWidget {
-  const PhraseVerdict({super.key, required this.phrase, required this.report});
+  const PhraseVerdict({
+    super.key,
+    required this.phrase,
+    required this.report,
+    this.compact = false,
+  });
 
   static const double _widest = 460;
   static const double _scoresWidth = 178;
+  static const double _compactScoresWidth = 236;
 
   final SpokenPhrase phrase;
   final PronunciationReport report;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -253,8 +296,8 @@ class PhraseVerdict extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: _widest),
         child: Column(
           children: [
-            ScoreSummary(report: report),
-            const SizedBox(height: 14),
+            ScoreSummary(report: report, compact: compact),
+            SizedBox(height: compact ? 8 : 14),
             Text(
               'Все звуки и тоны на месте.',
               textAlign: TextAlign.center,
@@ -267,12 +310,20 @@ class PhraseVerdict extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: _scoresWidth,
-          child: ScoreSummary(report: report, stacked: true),
+          width: compact ? _compactScoresWidth : _scoresWidth,
+          child: ScoreSummary(
+            report: report,
+            stacked: !compact,
+            compact: compact,
+          ),
         ),
         const SizedBox(width: 24),
         Expanded(
-          child: PhraseRemarks(phrase: phrase, report: report),
+          child: PhraseRemarks(
+            phrase: phrase,
+            report: report,
+            count: compact ? 2 : 3,
+          ),
         ),
       ],
     );
@@ -280,17 +331,21 @@ class PhraseVerdict extends StatelessWidget {
 }
 
 class PhraseRemarks extends StatelessWidget {
-  const PhraseRemarks({super.key, required this.phrase, required this.report});
-
-  static const int _most = 3;
+  const PhraseRemarks({
+    super.key,
+    required this.phrase,
+    required this.report,
+    required this.count,
+  });
 
   final SpokenPhrase phrase;
   final PronunciationReport report;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    final worst = report.worst(_most);
+    final worst = report.worst(count);
     final hasMore = report.advice.length > worst.length;
     return DecoratedBox(
       decoration: BoxDecoration(
